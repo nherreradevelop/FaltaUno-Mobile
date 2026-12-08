@@ -13,6 +13,18 @@ function esquemaUrlDeGoogleParaIos(clientIdIos: string): string {
   return `com.googleusercontent.apps.${prefijo}`;
 }
 
+/**
+ * Reglas de R8 para el APK release (que se minifica). react-native-maps usa WorkManager, y sin estas reglas
+ * R8 borra WorkDatabase_Impl: la app se cierra al abrir con
+ * "Failed to create an instance of class androidx.work.impl.WorkDatabase".
+ * Van acá y no en android/app/proguard-rules.pro porque la carpeta android/ se regenera con expo prebuild.
+ */
+const REGLAS_R8_ANDROID = [
+  '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+  '-keep class androidx.work.impl.WorkDatabase_Impl { *; }',
+  '-keep class androidx.work.** { *; }',
+].join('\n');
+
 const plugins: ExpoConfig['plugins'] = [
   'expo-router',
   'expo-secure-store',
@@ -36,6 +48,7 @@ const plugins: ExpoConfig['plugins'] = [
       isIosBackgroundLocationEnabled: false,
     },
   ],
+  ['expo-build-properties', { android: { extraProguardRules: REGLAS_R8_ANDROID } }],
 ];
 if (GOOGLE_IOS_CLIENT_ID) {
   plugins.push(['@react-native-google-signin/google-signin', { iosUrlScheme: esquemaUrlDeGoogleParaIos(GOOGLE_IOS_CLIENT_ID) }]);
