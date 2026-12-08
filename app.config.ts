@@ -65,6 +65,10 @@ const config: ExpoConfig = {
   ios: {
     supportsTablet: false,
     bundleIdentifier: 'uy.faltauno.app',
+    infoPlist: {
+      // Solo usa el cifrado estándar de iOS (HTTPS): evita la pregunta de cumplimiento de exportación en cada build de TestFlight
+      ITSAppUsesNonExemptEncryption: false,
+    },
   },
   android: {
     package: 'uy.faltauno.app',
