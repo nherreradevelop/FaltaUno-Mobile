@@ -39,6 +39,26 @@ npm run typecheck         # verificar tipos
 Si `EXPO_PUBLIC_URL_API` queda vacía, en desarrollo la dirección de la API se arma con la IP de la computadora que da Expo (`Constants.expoConfig.hostUri`) y el puerto 3000.
 Las carpetas `android/` e `ios/` las genera `expo run` y no se suben al repositorio.
 
+## Compilar para distribuir (EAS Build)
+
+Los perfiles están en `eas.json`. EAS no sube el `.env` (está en `.gitignore`): las variables `EXPO_PUBLIC_*` se cargan en EAS, una vez por entorno (`development`, `preview`, `production`).
+
+```bash
+npm install -g eas-cli
+eas login
+eas init                  # una vez: crea el proyecto en Expo. Como la config es app.config.ts, pegar el projectId que muestra en extra.eas.projectId
+eas env:create --environment preview --name EXPO_PUBLIC_URL_API --value https://... --visibility plaintext
+# repetir para las demás variables de .env.example y para production
+```
+
+| Perfil       | Comando                                                       | Resultado                                                                   |
+| ------------ | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `preview`    | `eas build -p android --profile preview`                      | APK para instalar directo en Android                                        |
+| `simulador`  | `eas build -p ios --profile simulador`                        | App para el simulador de iOS (no necesita cuenta de Apple Developer)        |
+| `production` | `eas build -p ios --profile production` y `eas submit -p ios` | Build firmado que se sube a TestFlight (necesita cuenta de Apple Developer) |
+
+Para iOS en un iPhone real hace falta la cuenta de Apple Developer: EAS genera los certificados la primera vez que se compila con `production`. En Google Cloud Console tienen que existir la clave de Maps SDK for iOS y el Client ID de tipo iOS, los dos restringidos al bundle `uy.faltauno.app`.
+
 ## Ejecutar Metro con Docker
 
 Docker corre solo el servidor de Expo (Metro). El development build se sigue instalando en el celular o el emulador con `npx expo run:android`, fuera de Docker, y se vuelve a compilar solo cuando cambian dependencias nativas. La versión de producción de una app no es una imagen de Docker: se compila con EAS Build.
