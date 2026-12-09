@@ -1,3 +1,4 @@
+import { conectarActualizacionesDeActividades, refrescarActividadesDelUsuario } from '../comun/actualizacionesActividades';
 import { conectarActualizacionesFinancieras, refrescarFinanzasDelUsuario } from '../comun/actualizacionesFinancieras';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
@@ -52,6 +53,7 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
     refrescarNoLeidas();
     const socket = conectarTiempoReal(token);
     const desconectarFinanzas = conectarActualizacionesFinancieras(socket, usuarioId);
+    const desconectarActividades = conectarActualizacionesDeActividades(socket, usuarioId);
     socket.on(EVENTOS_EN_VIVO.nueva, (aviso: AvisoDeNotificacionNueva) => {
       setNoLeidas(aviso.noLeidas);
       nuevas.notificar(aviso.notificacion);
@@ -64,6 +66,7 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
       if (estado === 'active') {
         refrescarNoLeidas();
         refrescarFinanzasDelUsuario(usuarioId);
+        refrescarActividadesDelUsuario(usuarioId);
       }
     });
 
@@ -72,6 +75,7 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
       suscripcionAppState.remove();
       socket.io.off('reconnect', refrescarNoLeidas);
       desconectarFinanzas();
+      desconectarActividades();
       socket.disconnect();
     };
   }, [token, usuarioId, nuevas]);
