@@ -3,10 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { obtenerDetalleDeActividad, obtenerParticipantes } from '../api/actividades';
-import type { DetalleActividad, ParticipanteDeActividad } from '../api/tipos';
+import type { DetalleActividad, NivelActividad, ParticipanteDeActividad } from '../api/tipos';
 import type { MiValoracion } from '../api/valoraciones';
 import {
   formatearFechaHora,
+  formatearHora,
   formatearLugaresLibres,
   formatearMonto,
   hayLugaresLibres,
@@ -659,7 +660,11 @@ function Pronostico({ actividad }: { actividad: DetalleActividad }) {
   if (pronostico.tarjeta) {
     return (
       <View style={[estilos.tarjeta, estilos.pronostico]}>
-        <TarjetaDePronostico tarjeta={pronostico.tarjeta} />
+        <TarjetaDePronostico
+          tarjeta={pronostico.tarjeta}
+          horaActividad={formatearHora(actividad.fechaHoraInicio)}
+          aptoPara={textoAptoPara(pronostico.nivelRecomendado)}
+        />
         <Text style={estilos.textoSobrePronostico}>Actualizado {formatearFechaHora(pronostico.fechaGeneracion)}</Text>
       </View>
     );
@@ -669,14 +674,18 @@ function Pronostico({ actividad }: { actividad: DetalleActividad }) {
     <View style={[estilos.tarjeta, estilos.pronostico]}>
       <Text style={estilos.subtituloPronostico}>Pronóstico para la actividad</Text>
       {pronostico.nivelRecomendado ? (
-        <Text style={estilos.nivelSobrePronostico}>
-          Apto para nivel {ETIQUETA_NIVEL[pronostico.nivelRecomendado].toLowerCase()}.
-        </Text>
+        <Text style={estilos.nivelSobrePronostico}>{textoAptoPara(pronostico.nivelRecomendado)}.</Text>
       ) : null}
       <Text style={estilos.texto}>{pronostico.resumen}</Text>
       <Text style={estilos.textoSobrePronostico}>Actualizado {formatearFechaHora(pronostico.fechaGeneracion)}</Text>
     </View>
   );
+}
+
+/** "Apto para nivel intermedio", o null si el informe no recomienda un nivel. */
+function textoAptoPara(nivel: NivelActividad | null): string | null {
+  if (nivel === null) return null;
+  return `Apto para nivel ${ETIQUETA_NIVEL[nivel].toLowerCase()}`;
 }
 
 function BarraDePestanas({

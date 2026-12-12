@@ -10,6 +10,8 @@ export const colores = {
   /** Esqueletos de carga. */
   superficieSutil: '#F3E9DC',
   borde: '#D9CBB8',
+  /** Recuadros sobre fondos de color (semáforo y hora de la actividad en el pronóstico). Igual que en la web. */
+  superficieTranslucida: 'rgba(255, 255, 255, 0.45)',
   /** Noche. */
   texto: '#192744',
   textoSuave: '#5B6480',
@@ -23,6 +25,10 @@ export const colores = {
   sobrePrimario: '#FFFFFF',
   /** Pronóstico (CU15): fondo celeste de la tarjeta del clima, siempre con texto `texto` (8,3:1). */
   pronostico: '#7CCBF8',
+  /** Luces del semáforo del pronóstico: solo sobre el fondo `texto` (más de 5:1); el veredicto va en texto. */
+  semaforoRojo: '#F87171',
+  semaforoAmarillo: '#F5B83D',
+  semaforoVerde: '#4ADE80',
   // Acento (naranja): botón principal y detalles. Con texto encima, siempre sobreAcento
   acento: '#F26A21',
   acentoOscuro: '#C2410C',
