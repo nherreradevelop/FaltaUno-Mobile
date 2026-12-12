@@ -23,12 +23,16 @@ export const colores = {
   sobrePrimario: '#FFFFFF',
   /** Pronóstico (CU15): fondo celeste de la tarjeta del clima, siempre con texto `texto` (8,3:1). */
   pronostico: '#7CCBF8',
-  // Acento (naranja): solo detalles sin texto encima, nunca en botones
+  // Acento (naranja): botón principal y detalles. Con texto encima, siempre sobreAcento
   acento: '#F26A21',
   acentoOscuro: '#C2410C',
   acentoSuave: '#FFE3D2',
   /** Texto sobre acentoSuave. */
   acentoTexto: '#9A3A0B',
+  /** Presionado del botón principal (5,6:1 con sobreAcento). */
+  acentoClaro: '#F47F3E',
+  /** Texto e íconos sobre acento: el blanco no llega a 4.5:1. */
+  sobreAcento: '#192744',
   // Sección financiera: mismos tonos que la web.
   finanzasPrimario: '#197D87',
   finanzasFuerte: '#125763',
