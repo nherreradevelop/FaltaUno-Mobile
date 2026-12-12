@@ -98,11 +98,11 @@ function MejorHorarioSugerido({ mejorHorario }: { mejorHorario: NonNullable<Tarj
 const estilos = StyleSheet.create({
   contenido: { gap: 10 },
   cabecera: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  subtitulo: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 17, color: colores.primarioOscuro },
+  subtitulo: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 17, color: colores.texto },
   semaforo: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7, paddingHorizontal: 14, borderRadius: 999 },
   punto: { width: 13, height: 13, borderRadius: 7 },
   veredicto: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15 },
-  titular: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 21, lineHeight: 25, color: colores.primarioOscuro },
+  titular: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 21, lineHeight: 25, color: colores.texto },
   datos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   dato: { flexGrow: 1, flexBasis: '45%', padding: 10, borderRadius: 12, backgroundColor: colores.superficie },
   valor: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 22, color: colores.texto },
@@ -119,6 +119,6 @@ const estilos = StyleSheet.create({
   horaTexto: { fontFamily: fuentes.texto, fontSize: 12, color: colores.textoSuave, textAlign: 'center' },
   avisos: { gap: 4, padding: 10, borderRadius: 12, backgroundColor: colores.advertenciaSuave },
   aviso: { fontFamily: fuentes.texto, fontWeight: '600', fontSize: 14, color: colores.advertencia },
-  consejo: { paddingTop: 10, borderTopWidth: 1, borderTopColor: colores.borde },
-  consejoEtiqueta: { fontWeight: '700', color: colores.primarioOscuro },
+  consejo: { paddingTop: 10, borderTopWidth: 1, borderTopColor: colores.superficie },
+  consejoEtiqueta: { fontWeight: '700', color: colores.texto },
 });

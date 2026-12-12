@@ -660,7 +660,7 @@ function Pronostico({ actividad }: { actividad: DetalleActividad }) {
     return (
       <View style={[estilos.tarjeta, estilos.pronostico]}>
         <TarjetaDePronostico tarjeta={pronostico.tarjeta} />
-        <Text style={estilos.textoSuave}>Actualizado {formatearFechaHora(pronostico.fechaGeneracion)}</Text>
+        <Text style={estilos.textoSobrePronostico}>Actualizado {formatearFechaHora(pronostico.fechaGeneracion)}</Text>
       </View>
     );
   }
@@ -669,10 +669,12 @@ function Pronostico({ actividad }: { actividad: DetalleActividad }) {
     <View style={[estilos.tarjeta, estilos.pronostico]}>
       <Text style={estilos.subtituloPronostico}>Pronóstico para la actividad</Text>
       {pronostico.nivelRecomendado ? (
-        <Text style={estilos.nivelRecomendado}>Apto para nivel {ETIQUETA_NIVEL[pronostico.nivelRecomendado].toLowerCase()}.</Text>
+        <Text style={estilos.nivelSobrePronostico}>
+          Apto para nivel {ETIQUETA_NIVEL[pronostico.nivelRecomendado].toLowerCase()}.
+        </Text>
       ) : null}
       <Text style={estilos.texto}>{pronostico.resumen}</Text>
-      <Text style={estilos.textoSuave}>Actualizado {formatearFechaHora(pronostico.fechaGeneracion)}</Text>
+      <Text style={estilos.textoSobrePronostico}>Actualizado {formatearFechaHora(pronostico.fechaGeneracion)}</Text>
     </View>
   );
 }
@@ -949,9 +951,11 @@ const estilos = StyleSheet.create({
   nombreOrganizador: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.texto },
   datoTitulo: { fontFamily: fuentes.texto, fontSize: 13, color: colores.textoSuave },
   datoValor: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.texto },
-  pronostico: { backgroundColor: colores.primarioClaro, borderColor: colores.primarioClaro, gap: 8 },
-  subtituloPronostico: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 17, color: colores.primarioOscuro },
-  nivelRecomendado: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.exito },
+  pronostico: { backgroundColor: colores.pronostico, borderColor: colores.pronostico, gap: 8 },
+  subtituloPronostico: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 17, color: colores.texto },
+  // Sobre el celeste solo va colores.texto: textoSuave y exito no llegan a 4.5:1 de forma segura
+  textoSobrePronostico: { fontFamily: fuentes.texto, fontSize: 14, color: colores.texto },
+  nivelSobrePronostico: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.texto },
   pestanas: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colores.borde, marginTop: 4 },
   pestana: { flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 3, borderBottomColor: 'transparent' },
   pestanaActiva: { borderBottomColor: colores.primario },

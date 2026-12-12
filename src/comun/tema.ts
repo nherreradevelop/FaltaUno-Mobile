@@ -4,28 +4,31 @@
  */
 export const colores = {
   // Neutros
-  fondo: '#F3F6F2',
+  fondo: '#FFF7ED',
   /** Tarjetas, inputs, menús. */
   superficie: '#FFFFFF',
   /** Esqueletos de carga. */
-  superficieSutil: '#E6EBE8',
-  borde: '#C9D3CF',
-  texto: '#0F2537',
-  textoSuave: '#4A5D6B',
+  superficieSutil: '#F3E9DC',
+  borde: '#D9CBB8',
+  /** Noche. */
+  texto: '#192744',
+  textoSuave: '#5B6480',
   // Marca (azul)
-  primario: '#1D6FB8',
+  primario: '#204DDA',
   /** primarioFuerte: presionado y texto sobre primarioClaro. */
-  primarioOscuro: '#13507F',
+  primarioOscuro: '#1A3DAE',
   /** primarioSuave. */
-  primarioClaro: '#D6E8F5',
+  primarioClaro: '#E5EBFB',
   /** Texto e íconos sobre primario, error y avatares. */
   sobrePrimario: '#FFFFFF',
+  /** Pronóstico (CU15): fondo celeste de la tarjeta del clima, siempre con texto `texto` (8,3:1). */
+  pronostico: '#7CCBF8',
   // Acento (naranja): solo detalles sin texto encima, nunca en botones
-  acento: '#EF7D22',
-  acentoOscuro: '#D9661A',
-  acentoSuave: '#FDEBD9',
+  acento: '#F26A21',
+  acentoOscuro: '#C2410C',
+  acentoSuave: '#FFE3D2',
   /** Texto sobre acentoSuave. */
-  acentoTexto: '#8A4210',
+  acentoTexto: '#9A3A0B',
   // Sección financiera: mismos tonos que la web.
   finanzasPrimario: '#197D87',
   finanzasFuerte: '#125763',
@@ -45,7 +48,7 @@ export const colores = {
   atribucionGoogle: '#5E5E5E',
   // Capas
   /** Fondo detrás de diálogos y menús modales. */
-  velo: 'rgba(15, 37, 55, 0.4)',
+  velo: 'rgba(25, 39, 68, 0.4)',
 } as const;
 
 /** Relieve suave de las tarjetas, compartido entre gastos y pagos. */
@@ -58,7 +61,7 @@ export const sombraSuave = {
 } as const;
 
 /** Fondo de los avatares con iniciales (siempre con texto sobrePrimario). Se eligen con colorDeAvatar(nombre). */
-export const coloresDeAvatar = ['#B45309', '#1D6FB8', '#2E7D4F', '#6D4AA3', '#0F766E', '#13507F'] as const;
+export const coloresDeAvatar = ['#B45309', '#204DDA', '#2E7D4F', '#6D4AA3', '#0F766E', '#1A3DAE'] as const;
 
 /** Opacidad de todo control deshabilitado. */
 export const OPACIDAD_DESHABILITADO = 0.6;
