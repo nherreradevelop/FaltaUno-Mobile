@@ -41,6 +41,7 @@ import { EncabezadoDeGastos, FilaDeGastosItem, HojasDeGastos, useVistaDeGastos, 
 import { ResumenDeValoraciones, useMisValoraciones, type EstadoMisValoraciones } from './ValoracionesDeActividad';
 import { useSesion } from '../sesion/SesionContexto';
 import { MapaDelRecorrido } from './MapaDelRecorrido';
+import { TarjetaDePronostico } from './TarjetaDePronostico';
 
 /** Datos con los que CU10 abre esta pantalla al terminar el alta. */
 export interface ActividadRecienCreada {
@@ -648,20 +649,22 @@ function AvisoDeEstado({ actividad }: { actividad: DetalleActividad }) {
 }
 
 /**
- * CU09 FP paso 2: información ambiental disponible. Sin información queda en una línea, para no ocupar lugar con un
- * aviso vacío. Pendiente: CU15 – mostrar los datos ambientales detallados.
+ * CU09 FP paso 2 y CU15: información ambiental disponible. Sin información no se muestra nada (aparece cuando n8n
+ * termina de generarlo). Con tarjeta muestra semáforo, datos y consejo; los informes viejos siguen como texto.
  */
 function Pronostico({ actividad }: { actividad: DetalleActividad }) {
   const { pronostico } = actividad;
-  if (pronostico === null) {
+  // Mientras n8n no generó el pronóstico, la tarjeta no se muestra
+  if (pronostico === null) return null;
+  if (pronostico.tarjeta) {
     return (
-      <View style={[estilos.tarjeta, estilos.pronostico, estilos.pronosticoVacio]}>
-        <Text style={estilos.textoPronosticoVacio}>
-          <Text style={estilos.negrita}>Pronóstico:</Text> no disponible.
-        </Text>
+      <View style={[estilos.tarjeta, estilos.pronostico]}>
+        <TarjetaDePronostico tarjeta={pronostico.tarjeta} />
+        <Text style={estilos.textoSuave}>Actualizado {formatearFechaHora(pronostico.fechaGeneracion)}</Text>
       </View>
     );
   }
+  // Informes viejos: solo texto
   return (
     <View style={[estilos.tarjeta, estilos.pronostico]}>
       <Text style={estilos.subtituloPronostico}>Pronóstico para la actividad</Text>
@@ -979,8 +982,6 @@ const estilos = StyleSheet.create({
   textoAvatarInvitado: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 18, color: colores.textoSuave },
   proximamente: { fontFamily: fuentes.texto, fontSize: 13, color: colores.textoSuave, textAlign: 'center', marginTop: 6 },
   encabezadoMenu: { marginTop: 4, marginBottom: 4 },
-  pronosticoVacio: { paddingVertical: 14 },
-  textoPronosticoVacio: { fontFamily: fuentes.texto, fontSize: 15, color: colores.primarioOscuro },
   negrita: { fontWeight: '700' },
   tituloSeccionUnica: {
     fontFamily: fuentes.texto,
