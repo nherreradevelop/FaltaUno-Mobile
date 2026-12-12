@@ -85,21 +85,28 @@ function Semaforo({ tarjeta }: { tarjeta: TarjetaPronostico }) {
   return (
     <View style={estilos.semaforo}>
       <View style={estilos.luces} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {LUCES_DEL_SEMAFORO.map((color) => (
-          <View
-            key={color}
-            style={[
-              estilos.luz,
-              { backgroundColor: COLOR_DE_LUZ[color] },
-              color === tarjeta.semaforo ? estilos.luzEncendida : null,
-            ]}
-          />
-        ))}
+        {LUCES_DEL_SEMAFORO.map((color) =>
+          color === tarjeta.semaforo ? (
+            <LuzEncendida key={color} color={COLOR_DE_LUZ[color]} />
+          ) : (
+            <View key={color} style={estilos.luz} />
+          ),
+        )}
       </View>
       <View style={estilos.semaforoTextos}>
         <Text style={estilos.veredicto}>{tarjeta.veredicto}</Text>
         {tarjeta.titular ? <Text style={estilos.titular}>{tarjeta.titular}</Text> : null}
       </View>
+    </View>
+  );
+}
+
+/** Brilla: el color pleno con un halo del mismo color alrededor (en Android la sombra no toma color). */
+function LuzEncendida({ color }: { color: string }) {
+  return (
+    <View style={estilos.halo}>
+      <View style={[estilos.haloFondo, { backgroundColor: color }]} />
+      <View style={[estilos.luzEncendida, { backgroundColor: color, shadowColor: color }]} />
     </View>
   );
 }
@@ -183,14 +190,25 @@ const estilos = StyleSheet.create({
   },
   luces: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
-    paddingVertical: 6,
+    paddingVertical: 5,
     paddingHorizontal: 8,
     borderRadius: 999,
     backgroundColor: colores.texto,
   },
-  luz: { width: 18, height: 18, borderRadius: 9, opacity: 0.3 },
-  luzEncendida: { opacity: 1 },
+  // Apagadas: gris, sin su color. Encendida: más grande, en su color brillante y con halo
+  luz: { width: 16, height: 16, borderRadius: 8, backgroundColor: colores.textoSuave },
+  halo: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
+  haloFondo: { position: 'absolute', width: 30, height: 30, borderRadius: 15, opacity: 0.35 },
+  luzEncendida: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    shadowOpacity: 1,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 0 },
+  },
   semaforoTextos: { flex: 1 },
   veredicto: { fontFamily: fuentes.texto, fontWeight: '800', fontSize: 17, color: colores.texto },
   titular: { fontFamily: fuentes.texto, fontSize: 14, lineHeight: 19, color: colores.texto },

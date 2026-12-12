@@ -25,10 +25,10 @@ export const colores = {
   sobrePrimario: '#FFFFFF',
   /** Pronóstico (CU15): fondo celeste de la tarjeta del clima, siempre con texto `texto` (8,3:1). */
   pronostico: '#7CCBF8',
-  /** Luces del semáforo del pronóstico: solo sobre el fondo `texto` (más de 5:1); el veredicto va en texto. */
-  semaforoRojo: '#F87171',
-  semaforoAmarillo: '#F5B83D',
-  semaforoVerde: '#4ADE80',
+  /** Luces del semáforo del pronóstico, saturadas para que brillen: solo sobre el fondo `texto`; el veredicto va en texto. */
+  semaforoRojo: '#FF3B30',
+  semaforoAmarillo: '#FFD60A',
+  semaforoVerde: '#30D158',
   // Acento (naranja): botón principal y detalles. Con texto encima, siempre sobreAcento
   acento: '#F26A21',
   acentoOscuro: '#C2410C',
