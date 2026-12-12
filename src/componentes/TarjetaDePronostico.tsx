@@ -56,22 +56,37 @@ export function TarjetaDePronostico({ tarjeta, horaActividad, aptoPara }: PropsT
   );
 }
 
-/** El primer dato que manda la API va grande; los demás se leen en una línea debajo. */
+/** El primer dato que manda la API va grande, como titular; los demás, cada uno en su recuadro. */
 function DatoPrincipal({ dato, otrosDatos }: { dato: DatoDestacadoDelPronostico; otrosDatos: DatoDestacadoDelPronostico[] }) {
-  const descripcion = [dato.etiqueta, ...otrosDatos.map(describirDato)].join(' · ');
   return (
-    <View style={estilos.principal} accessible accessibilityLabel={`${dato.valor} ${dato.unidad}. ${descripcion}`}>
-      <Text style={estilos.icono} accessible={false}>
-        {dato.icono}
-      </Text>
-      <View style={estilos.principalTextos}>
-        <Text style={estilos.valor}>
-          {dato.valor}
-          {dato.unidad ? <Text style={estilos.unidad}>{dato.unidad}</Text> : null}
+    <>
+      <View style={estilos.principal} accessible accessibilityLabel={`${dato.valor} ${dato.unidad}. ${dato.etiqueta}`}>
+        <Text style={estilos.icono} accessible={false}>
+          {dato.icono}
         </Text>
-        <Text style={estilos.descripcion}>{descripcion}</Text>
+        <View style={estilos.principalTextos}>
+          <Text style={estilos.valor}>
+            {dato.valor}
+            {dato.unidad ? <Text style={estilos.unidad}>{dato.unidad}</Text> : null}
+          </Text>
+          <Text style={estilos.descripcion}>{dato.etiqueta}</Text>
+        </View>
       </View>
-    </View>
+      {otrosDatos.length > 0 ? (
+        <View style={estilos.datos}>
+          {otrosDatos.map((otro) => (
+            <View key={otro.etiqueta} style={estilos.dato} accessible accessibilityLabel={describirDato(otro)}>
+              <Text style={estilos.datoValor}>
+                <Text accessible={false}>{otro.icono} </Text>
+                {otro.valor}
+                {otro.unidad ? <Text style={estilos.datoUnidad}> {otro.unidad}</Text> : null}
+              </Text>
+              <Text style={estilos.datoEtiqueta}>{otro.etiqueta}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </>
   );
 }
 
@@ -177,9 +192,15 @@ const estilos = StyleSheet.create({
   principal: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   icono: { fontSize: 48 },
   principalTextos: { flex: 1 },
-  valor: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 52, lineHeight: 56, color: colores.texto },
+  valor: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 60, lineHeight: 64, color: colores.texto },
   unidad: { fontSize: 22 },
-  descripcion: { fontFamily: fuentes.texto, fontSize: 15, lineHeight: 20, color: colores.texto },
+  descripcion: { fontFamily: fuentes.texto, fontWeight: '600', fontSize: 17, lineHeight: 22, color: colores.texto },
+  // Los demás datos, cada uno en su recuadro blanco (ahí sí va textoSuave: 5,9:1 sobre blanco)
+  datos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  dato: { flexGrow: 1, flexBasis: '45%', padding: 10, borderRadius: 12, backgroundColor: colores.superficie },
+  datoValor: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 22, color: colores.texto },
+  datoUnidad: { fontFamily: fuentes.texto, fontWeight: '600', fontSize: 14, color: colores.textoSuave },
+  datoEtiqueta: { fontFamily: fuentes.texto, fontSize: 13, color: colores.textoSuave, marginTop: 2 },
   semaforo: {
     flexDirection: 'row',
     alignItems: 'center',
