@@ -1,4 +1,4 @@
-import type { FiltrosDeBusqueda } from '../api/tipos';
+import type { FiltrosDeBusqueda, OrdenDeBusqueda } from '../api/tipos';
 
 /**
  * Lo que el usuario elige en el panel de filtros (CU08 A1 a A6). La cantidad se guarda como texto
@@ -14,6 +14,9 @@ export interface FiltrosEnEdicion {
   /** AAAA-MM-DD, o '' sin fecha. */
   hasta: string;
   cupoMaximo: string;
+  /** Búsqueda por nombre o lugar. */
+  texto: string;
+  orden: OrdenDeBusqueda;
 }
 
 export interface ErroresDeFiltros {
@@ -29,6 +32,8 @@ export const FILTROS_VACIOS: FiltrosEnEdicion = {
   desde: '',
   hasta: '',
   cupoMaximo: '',
+  texto: '',
+  orden: 'recomendadas',
 };
 
 /** Fecha local del dispositivo → "2026-11-07". Se usa el día del calendario del usuario, no el de UTC. */
@@ -78,13 +83,29 @@ export function aFiltrosDeBusqueda(filtros: FiltrosEnEdicion): FiltrosDeBusqueda
     desde: filtros.desde,
     hasta: filtros.hasta,
     cupoMaximo: filtros.cupoMaximo.trim() === '' ? null : Number(filtros.cupoMaximo),
+    texto: filtros.texto,
+    orden: filtros.orden,
   };
 }
 
-/** Cuántos tipos de filtro hay aplicados, para mostrarlo en el botón "Filtros". */
-export function cantidadDeFiltrosAplicados(filtros: FiltrosEnEdicion): number {
+/** Pasa los filtros guardados en la sesión al formato del panel (los guardados antes de la búsqueda no traen texto ni orden). */
+export function aFiltrosEnEdicion(filtros: FiltrosDeBusqueda): FiltrosEnEdicion {
+  return {
+    deportes: filtros.deportes,
+    departamentos: filtros.departamentos,
+    niveles: filtros.niveles,
+    franjas: filtros.franjas,
+    desde: filtros.desde,
+    hasta: filtros.hasta,
+    cupoMaximo: filtros.cupoMaximo === null ? '' : String(filtros.cupoMaximo),
+    texto: filtros.texto ?? '',
+    orden: filtros.orden ?? 'recomendadas',
+  };
+}
+
+/** Cuántos filtros hay elegidos dentro de "Más filtros" (nivel, franja, fechas a medida, departamento y cantidad). */
+export function cantidadEnMasFiltros(filtros: FiltrosEnEdicion): number {
   const aplicados = [
-    filtros.deportes.length > 0,
     filtros.departamentos.length > 0,
     filtros.niveles.length > 0,
     filtros.franjas.length > 0,

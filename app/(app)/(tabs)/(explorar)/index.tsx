@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { listarDepartamentos } from '../../../../src/api/actividades';
@@ -10,10 +10,13 @@ import { CampanaNotificaciones } from '../../../../src/componentes/CampanaNotifi
 import { EsqueletoDeActividades } from '../../../../src/componentes/EsqueletoDeActividades';
 import { PanelDeFiltros } from '../../../../src/componentes/PanelDeFiltros';
 import { ResultadosDeBusqueda } from '../../../../src/componentes/ResultadosDeBusqueda';
+import { CampoDeBusqueda, FiltrosRapidos } from '../../../../src/componentes/FiltrosRapidos';
 import {
   aFiltrosDeBusqueda,
-  cantidadDeFiltrosAplicados,
+  aFiltrosEnEdicion,
   FILTROS_VACIOS,
+  hayErrores,
+  validarFiltros,
   type FiltrosEnEdicion,
 } from '../../../../src/comun/filtrosDeBusqueda';
 import { mensajeFallaDeFiltros } from '../../../../src/comun/mensajesExplorar';
@@ -71,6 +74,31 @@ function useUbicacion(): UbicacionDelUsuario | null | undefined {
   return ubicacion;
 }
 
+// Espera tras la última tecla antes de buscar, para no pedir una lista por cada letra
+const ESPERA_ANTES_DE_BUSCAR_MS = 350;
+
+/**
+ * Texto del buscador: se muestra al instante y se aplica cuando el usuario deja de escribir.
+ * Si los filtros aplicados cambian por otro lado (por ejemplo, al limpiar), el campo los sigue.
+ */
+function useTextoDeBusqueda(filtros: FiltrosEnEdicion, aplicar: (filtros: FiltrosEnEdicion) => void) {
+  const [texto, setTexto] = useState(filtros.texto);
+  const aplicarActual = useRef(aplicar);
+  aplicarActual.current = aplicar;
+
+  useEffect(() => {
+    setTexto(filtros.texto);
+  }, [filtros.texto]);
+
+  useEffect(() => {
+    if (texto === filtros.texto) return;
+    const temporizador = setTimeout(() => aplicarActual.current({ ...filtros, texto }), ESPERA_ANTES_DE_BUSCAR_MS);
+    return () => clearTimeout(temporizador);
+  }, [texto, filtros]);
+
+  return { texto, cambiar: setTexto };
+}
+
 /**
  * M02 – CU08 Buscar actividades (Explorar). Es la pantalla principal con sesión; el avatar lleva a "Mi perfil" (CU04 FP paso 1)
  * y "+ Crear actividad" al alta (CU10).
@@ -84,16 +112,11 @@ export default function PantallaExplorar() {
   const ubicacion = useUbicacion();
   const filtrosSesion = useFiltrosDeSesion();
   const filtros = useMemo<FiltrosEnEdicion>(
-    () =>
-      filtrosSesion.filtros
-        ? {
-            ...filtrosSesion.filtros,
-            cupoMaximo: filtrosSesion.filtros.cupoMaximo === null ? '' : String(filtrosSesion.filtros.cupoMaximo),
-          }
-        : FILTROS_VACIOS,
+    () => (filtrosSesion.filtros ? aFiltrosEnEdicion(filtrosSesion.filtros) : FILTROS_VACIOS),
     [filtrosSesion.filtros],
   );
   const [panelVisible, setPanelVisible] = useState(false);
+  const textoDeBusqueda = useTextoDeBusqueda(filtros, aplicarFiltros);
 
   // Mismo objeto mientras no cambien los filtros, para que la lista no vuelva a pedir lo mismo
   const filtrosDeBusqueda = filtrosSesion.filtros;
@@ -104,13 +127,10 @@ export default function PantallaExplorar() {
 
   function aplicarFiltros(filtrosNuevos: FiltrosEnEdicion) {
     setPanelVisible(false);
-    if (JSON.stringify(filtrosNuevos) !== JSON.stringify(filtros)) {
+    if (!hayErrores(validarFiltros(filtrosNuevos)) && JSON.stringify(filtrosNuevos) !== JSON.stringify(filtros)) {
       filtrosSesion.aplicar(aFiltrosDeBusqueda(filtrosNuevos));
     }
   }
-
-  const cantidadAplicados = cantidadDeFiltrosAplicados(filtros);
-  const textoFiltros = cantidadAplicados > 0 ? `Filtros (${cantidadAplicados})` : 'Filtros';
 
   return (
     <SafeAreaView style={estilos.pantalla} edges={['top', 'left', 'right']}>
@@ -122,18 +142,22 @@ export default function PantallaExplorar() {
         </View>
       </View>
 
-      <View style={estilos.acciones}>
-        <View style={estilos.botones}>
-          <Boton
-            texto={textoFiltros}
-            variante="secundario"
-            deshabilitado={!filtrosSesion.filtros}
-            alPresionar={() => setPanelVisible(true)}
-          />
-          {/* CU10 – Crear actividad: la acción principal de la pantalla */}
-          <Boton texto="+ Crear actividad" alPresionar={() => router.push('/actividades/crear')} />
-        </View>
-      </View>
+      <CampoDeBusqueda texto={textoDeBusqueda.texto} alCambiar={textoDeBusqueda.cambiar} />
+      {filtrosSesion.filtros ? (
+        <FiltrosRapidos
+          filtros={filtros}
+          deportes={opciones.deportes}
+          hayUbicacion={Boolean(ubicacion)}
+          alCambiar={aplicarFiltros}
+          alAbrirMasFiltros={() => setPanelVisible(true)}
+          accionPrincipal={
+            // CU10 – Crear actividad: la acción principal de la pantalla
+            <Boton texto="+ Crear actividad" alPresionar={() => router.push('/actividades/crear')} />
+          }
+        />
+      ) : (
+        <Text style={estilos.cargando}>Cargando tus filtros…</Text>
+      )}
 
       {aviso ? (
         <Text style={estilos.avisoInfo} accessibilityRole="alert">
@@ -166,7 +190,6 @@ export default function PantallaExplorar() {
       <PanelDeFiltros
         visible={panelVisible}
         filtrosAplicados={filtros}
-        deportes={opciones.deportes}
         departamentos={opciones.departamentos}
         alAplicar={aplicarFiltros}
         alCerrar={() => setPanelVisible(false)}
@@ -186,8 +209,7 @@ const estilos = StyleSheet.create({
   },
   accionesBarra: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   titulo: { flex: 1, fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 26, color: colores.texto },
-  acciones: { paddingHorizontal: 20, paddingBottom: 12, gap: 10, alignItems: 'flex-start' },
-  botones: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  cargando: { paddingHorizontal: 20, paddingBottom: 12, fontFamily: fuentes.texto, fontSize: 14, color: colores.textoSuave },
   esqueleto: { paddingHorizontal: 20, paddingTop: 16 },
   aviso: { marginHorizontal: 20, marginBottom: 12, backgroundColor: colores.errorFondo, borderRadius: 14, padding: 14, gap: 12 },
   avisoInfo: {

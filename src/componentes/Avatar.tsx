@@ -1,6 +1,6 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { colorDeAvatar, iniciales, urlDeFotoAlTamano } from '../comun/formato';
-import { colores, fuentes } from '../comun/tema';
+import { iniciales, urlDeFotoAlTamano } from '../comun/formato';
+import { colorDeAvatar, colores, fuentes } from '../comun/tema';
 
 interface PropsAvatar {
   nombre: string;

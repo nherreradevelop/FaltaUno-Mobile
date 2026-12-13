@@ -1,9 +1,10 @@
 import { useFonts } from 'expo-font';
 import { router, Stack } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import fuenteBricolage from '../assets/fonts/BricolageGrotesque.ttf';
 import fuenteFigtree from '../assets/fonts/Figtree.ttf';
+import { AnimacionDeInicio } from '../src/componentes/AnimacionDeInicio';
 import { ProveedorSesion, useSesion } from '../src/sesion/SesionContexto';
 import { useRetomarEnlaceTrasLogin } from '../src/sesion/enlacePendiente';
 
@@ -55,14 +56,18 @@ export default function LayoutRaiz() {
     Figtree: fuenteFigtree,
     BricolageGrotesque: fuenteBricolage,
   });
+  // La animación de inicio se ve una vez por apertura, encima de la app mientras la sesión termina de cargar
+  const [mostrarAnimacion, setMostrarAnimacion] = useState(true);
+  const ocultarAnimacion = useCallback(() => setMostrarAnimacion(false), []);
   if (!fuentesCargadas) {
     return null;
   }
 
   return (
     <ProveedorSesion>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <PantallasSegunSesion />
+      {mostrarAnimacion ? <AnimacionDeInicio alTerminar={ocultarAnimacion} /> : null}
     </ProveedorSesion>
   );
 }

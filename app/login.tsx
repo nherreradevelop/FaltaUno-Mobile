@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import logoFaltaUno from '../assets/logo-faltauno.png';
 import { iniciarSesion, iniciarSesionConGoogle } from '../src/api/auth';
 import { ErrorApi } from '../src/api/cliente';
 import { Boton } from '../src/componentes/Boton';
 import { Campo } from '../src/componentes/Campo';
+import { LogoFaltaUno } from '../src/componentes/LogoFaltaUno';
 import { colores, fuentes } from '../src/comun/tema';
 import { googleDisponible, obtenerIdTokenDeGoogle } from '../src/sesion/google';
 import { almacenSesion, type MotivoDeCierre } from '../src/sesion/almacenSesion';
@@ -123,10 +123,7 @@ export default function PantallaLogin() {
       <KeyboardAvoidingView style={estilos.pantalla} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={estilos.contenido} keyboardShouldPersistTaps="handled">
           <View style={estilos.encabezado}>
-            <Image source={logoFaltaUno} style={estilos.logo} accessibilityLabel="Logo de FaltaUno" />
-            <Text style={estilos.marca}>
-              Falta<Text style={estilos.marcaAcento}>Uno</Text>
-            </Text>
+            <LogoFaltaUno tamano={22} />
             <Text style={estilos.lema}>Organizá actividades deportivas y encontrá compañeros al aire libre</Text>
           </View>
 
@@ -205,17 +202,7 @@ const estilos = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: colores.fondo },
   contenido: { flexGrow: 1, paddingBottom: 32 },
   encabezado: { alignItems: 'center', gap: 6, paddingTop: 40, paddingHorizontal: 32 },
-  logo: { width: 96, height: 93, resizeMode: 'contain' },
-  marca: {
-    marginTop: 8,
-    fontFamily: fuentes.titulos,
-    fontWeight: '800',
-    fontSize: 34,
-    letterSpacing: -0.5,
-    color: colores.primarioOscuro,
-  },
-  marcaAcento: { color: colores.acentoOscuro },
-  lema: { textAlign: 'center', fontFamily: fuentes.texto, fontSize: 15, lineHeight: 21, color: colores.textoSuave },
+  lema: { marginTop: 8, textAlign: 'center', fontFamily: fuentes.texto, fontSize: 15, lineHeight: 21, color: colores.textoSuave },
   formulario: { gap: 14, paddingTop: 32, paddingHorizontal: 28 },
   campoConEnlace: { gap: 6 },
   enlacePendiente: { alignSelf: 'flex-end', fontFamily: fuentes.texto, fontSize: 14, fontWeight: '600', color: colores.primario },

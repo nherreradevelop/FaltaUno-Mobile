@@ -3,15 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { obtenerDetalleDeActividad, obtenerParticipantes } from '../api/actividades';
-import type { DetalleActividad, ParticipanteDeActividad } from '../api/tipos';
+import type { DetalleActividad, NivelActividad, ParticipanteDeActividad } from '../api/tipos';
 import type { MiValoracion } from '../api/valoraciones';
-import {
-  formatearFechaHora,
-  formatearLugaresLibres,
-  formatearMonto,
-  hayLugaresLibres,
-  proporcionOcupada,
-} from '../comun/formato';
+import { formatearFechaHora, formatearHora, formatearMonto } from '../comun/formato';
 import {
   ACCIONES_DEL_MENU,
   filasDeParticipantes,
@@ -522,7 +516,6 @@ function DetalleDeLaActividad(props: PropsDetalle) {
 
 /** Lo que decide si me uno: cuándo, si hay lugar y cuánto sale el traslado. */
 function Resumen({ actividad }: { actividad: DetalleActividad }) {
-  const ocupado = proporcionOcupada(actividad.cuposOcupados, actividad.cupoMaximo);
   return (
     <View style={estilos.resumen}>
       {/* "Cuándo" ocupa todo el ancho: en una tarjeta angosta "domingo 15 de noviembre" se partía en cuatro renglones */}
@@ -530,39 +523,7 @@ function Resumen({ actividad }: { actividad: DetalleActividad }) {
         <Text style={estilos.datoTitulo}>Cuándo</Text>
         <Text style={estilos.datoValor}>{conMayuscula(formatearFechaHora(actividad.fechaHoraInicio))}</Text>
       </View>
-      {/* Glosario: solo una actividad Programada admite incorporaciones; después importa cuántos fueron, no cuántos lugares quedan */}
-      {actividad.estado === 'programada' ? (
-        <View style={[estilos.tarjeta, estilos.datoResumen]}>
-          <Text style={estilos.datoTitulo}>Lugares</Text>
-          <Text style={estilos.datoValor}>{formatearLugaresLibres(actividad.cuposOcupados, actividad.cupoMaximo)}</Text>
-          <View
-            style={estilos.cupo}
-            accessibilityRole="progressbar"
-            accessibilityLabel="Lugares ocupados"
-            accessibilityValue={{ min: 0, max: actividad.cupoMaximo, now: actividad.cuposOcupados }}
-          >
-            <View style={[estilos.cupoRelleno, { width: `${ocupado * 100}%` }]} />
-          </View>
-          {/* Sin lugares el texto ya es "2 de 2": no se repite el total */}
-          {hayLugaresLibres(actividad.cuposOcupados, actividad.cupoMaximo) ? (
-            <Text style={estilos.datoTitulo}>de {actividad.cupoMaximo}</Text>
-          ) : null}
-        </View>
-      ) : (
-        <View style={[estilos.tarjeta, estilos.datoResumen]}>
-          <Text style={estilos.datoTitulo}>Participantes</Text>
-          <Text style={estilos.datoValor}>{actividad.cuposOcupados}</Text>
-          <View
-            style={estilos.cupo}
-            accessibilityRole="progressbar"
-            accessibilityLabel="Lugares ocupados"
-            accessibilityValue={{ min: 0, max: actividad.cupoMaximo, now: actividad.cuposOcupados }}
-          >
-            <View style={[estilos.cupoRelleno, { width: `${ocupado * 100}%` }]} />
-          </View>
-          <Text style={estilos.datoTitulo}>de {actividad.cupoMaximo}</Text>
-        </View>
-      )}
+      <LugaresDeLaActividad actividad={actividad} />
       {actividad.costoEstimadoCentesimos !== null ? (
         <View style={[estilos.tarjeta, estilos.datoResumen]}>
           <Text style={estilos.datoTitulo}>Traslado</Text>
@@ -572,6 +533,43 @@ function Resumen({ actividad }: { actividad: DetalleActividad }) {
       ) : null}
     </View>
   );
+}
+
+/**
+ * Cuántos van y cuántos lugares quedan: un punto lleno por lugar ocupado y uno punteado por lugar libre.
+ * Glosario: solo una actividad Programada admite incorporaciones; después importa cuántos fueron, no cuántos faltan.
+ */
+function LugaresDeLaActividad({ actividad }: { actividad: DetalleActividad }) {
+  const { cuposOcupados, cupoMaximo } = actividad;
+  const ocupados = Math.min(cuposOcupados, cupoMaximo);
+  const libres = cupoMaximo - ocupados;
+  const mostrarCuantosFaltan = actividad.estado === 'programada' && libres > 0;
+  return (
+    <View style={[estilos.tarjeta, estilos.lugares]}>
+      <View style={estilos.lugaresCabecera}>
+        <Text style={estilos.datoValor}>
+          Participantes · {cuposOcupados} de {cupoMaximo}
+        </Text>
+        {mostrarCuantosFaltan ? <Text style={estilos.faltan}>{textoDeCuantosFaltan(libres)}</Text> : null}
+      </View>
+      <View
+        style={estilos.puntos}
+        accessibilityRole="progressbar"
+        accessibilityLabel="Lugares ocupados"
+        accessibilityValue={{ min: 0, max: cupoMaximo, now: cuposOcupados }}
+      >
+        {Array.from({ length: cupoMaximo }, (_, indice) => (
+          <View key={indice} style={indice < ocupados ? estilos.punto : [estilos.punto, estilos.puntoLibre]} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** "Falta 1", "Faltan 3". */
+function textoDeCuantosFaltan(libres: number): string {
+  if (libres === 1) return 'Falta 1';
+  return `Faltan ${libres}`;
 }
 
 /** CU09 A1: quién va, con avatares, sin tener que bajar hasta las pestañas. */
@@ -648,19 +646,43 @@ function AvisoDeEstado({ actividad }: { actividad: DetalleActividad }) {
   return null;
 }
 
+/** CU15: el workflow C de n8n pide el pronóstico de las actividades programadas que empiezan dentro de una semana. */
+const DIAS_ANTES_DEL_PRONOSTICO = 7;
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+
+/** CU15: la actividad está programada y todavía no entró en el plazo en que n8n pide su pronóstico. */
+function faltaParaElPronostico(actividad: DetalleActividad, ahora: Date = new Date()): boolean {
+  const milisegundosHastaElInicio = new Date(actividad.fechaHoraInicio).getTime() - ahora.getTime();
+  return actividad.estado === 'programada' && milisegundosHastaElInicio > DIAS_ANTES_DEL_PRONOSTICO * MS_POR_DIA;
+}
+
 /**
- * CU09 FP paso 2 y CU15: información ambiental disponible. Sin información no se muestra nada (aparece cuando n8n
- * termina de generarlo). Con tarjeta muestra semáforo, datos y consejo; los informes viejos siguen como texto.
+ * CU09 FP paso 2 y CU15: información ambiental disponible. Si la actividad empieza en más de una semana, avisa cuándo
+ * va a aparecer; si no, sin información no se muestra nada (aparece cuando n8n termina de generarlo). Con tarjeta
+ * muestra semáforo, datos y consejo; los informes viejos siguen como texto.
  */
 function Pronostico({ actividad }: { actividad: DetalleActividad }) {
   const { pronostico } = actividad;
-  // Mientras n8n no generó el pronóstico, la tarjeta no se muestra
-  if (pronostico === null) return null;
+  if (pronostico === null) {
+    if (!faltaParaElPronostico(actividad)) return null;
+    return (
+      <View style={[estilos.tarjeta, estilos.pronostico]}>
+        <Text style={estilos.subtituloPronostico}>Pronóstico para la actividad</Text>
+        <Text style={estilos.texto}>
+          Aún no hay información del clima para este día. Va a aparecer una semana antes de la fecha de inicio.
+        </Text>
+      </View>
+    );
+  }
   if (pronostico.tarjeta) {
     return (
       <View style={[estilos.tarjeta, estilos.pronostico]}>
-        <TarjetaDePronostico tarjeta={pronostico.tarjeta} />
-        <Text style={estilos.textoSuave}>Actualizado {formatearFechaHora(pronostico.fechaGeneracion)}</Text>
+        <TarjetaDePronostico
+          tarjeta={pronostico.tarjeta}
+          horaActividad={formatearHora(actividad.fechaHoraInicio)}
+          aptoPara={textoAptoPara(pronostico.nivelRecomendado)}
+        />
+        <Text style={estilos.textoSobrePronostico}>Actualizado {formatearFechaHora(pronostico.fechaGeneracion)}</Text>
       </View>
     );
   }
@@ -669,12 +691,18 @@ function Pronostico({ actividad }: { actividad: DetalleActividad }) {
     <View style={[estilos.tarjeta, estilos.pronostico]}>
       <Text style={estilos.subtituloPronostico}>Pronóstico para la actividad</Text>
       {pronostico.nivelRecomendado ? (
-        <Text style={estilos.nivelRecomendado}>Apto para nivel {ETIQUETA_NIVEL[pronostico.nivelRecomendado].toLowerCase()}.</Text>
+        <Text style={estilos.nivelSobrePronostico}>{textoAptoPara(pronostico.nivelRecomendado)}.</Text>
       ) : null}
       <Text style={estilos.texto}>{pronostico.resumen}</Text>
-      <Text style={estilos.textoSuave}>Actualizado {formatearFechaHora(pronostico.fechaGeneracion)}</Text>
+      <Text style={estilos.textoSobrePronostico}>Actualizado {formatearFechaHora(pronostico.fechaGeneracion)}</Text>
     </View>
   );
+}
+
+/** "Apto para nivel intermedio", o null si el informe no recomienda un nivel. */
+function textoAptoPara(nivel: NivelActividad | null): string | null {
+  if (nivel === null) return null;
+  return `Apto para nivel ${ETIQUETA_NIVEL[nivel].toLowerCase()}`;
 }
 
 function BarraDePestanas({
@@ -909,8 +937,23 @@ const estilos = StyleSheet.create({
   resumen: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   datoCuando: { flexBasis: '100%' },
   datoResumen: { flex: 1, padding: 12, gap: 4 },
-  cupo: { height: 6, borderRadius: 3, backgroundColor: colores.primarioClaro, overflow: 'hidden' },
-  cupoRelleno: { height: 6, backgroundColor: colores.primario },
+  // Lugares: la tarjeta ocupa todo el ancho para que entren los puntos
+  lugares: { flexBasis: '100%', gap: 10 },
+  lugaresCabecera: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  faltan: {
+    overflow: 'hidden',
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: colores.acentoSuave,
+    color: colores.acentoTexto,
+    fontFamily: fuentes.texto,
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  puntos: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  punto: { width: 14, height: 14, borderRadius: 7, backgroundColor: colores.texto },
+  puntoLibre: { backgroundColor: 'transparent', borderWidth: 2, borderStyle: 'dashed', borderColor: colores.texto },
   quienesVan: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   avatares: { flexDirection: 'row', alignItems: 'center' },
   anilloAvatar: { borderRadius: 18, borderWidth: 2, borderColor: colores.fondo },
@@ -949,9 +992,11 @@ const estilos = StyleSheet.create({
   nombreOrganizador: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.texto },
   datoTitulo: { fontFamily: fuentes.texto, fontSize: 13, color: colores.textoSuave },
   datoValor: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.texto },
-  pronostico: { backgroundColor: colores.primarioClaro, borderColor: colores.primarioClaro, gap: 8 },
-  subtituloPronostico: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 17, color: colores.primarioOscuro },
-  nivelRecomendado: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.exito },
+  pronostico: { backgroundColor: colores.pronostico, borderColor: colores.pronostico, gap: 8 },
+  subtituloPronostico: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 17, color: colores.texto },
+  // Sobre el celeste solo va colores.texto: textoSuave y exito no llegan a 4.5:1 de forma segura
+  textoSobrePronostico: { fontFamily: fuentes.texto, fontSize: 14, color: colores.texto },
+  nivelSobrePronostico: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.texto },
   pestanas: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colores.borde, marginTop: 4 },
   pestana: { flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 3, borderBottomColor: 'transparent' },
   pestanaActiva: { borderBottomColor: colores.primario },
