@@ -72,14 +72,15 @@ const coloresClaros = {
 };
 
 /**
- * Modo oscuro: mismos roles con otros tonos. Contrastes medidos (WCAG AA): texto 13,5:1 y textoSuave 7,4:1 sobre
- * superficie; primario 5,8:1; en el oscuro, sobrePrimario pasa a noche porque los fondos de color son claros.
+ * Modo oscuro: mismos roles con otros tonos. Contrastes medidos (WCAG AA): texto 15,3:1 y textoSuave 8,4:1 sobre
+ * superficie; primario 6,6:1; en el oscuro, sobrePrimario pasa a noche porque los fondos de color son claros.
  */
 const coloresOscuros: typeof coloresClaros = {
-  fondo: '#0D1226',
-  superficie: '#1A2340',
-  superficieSutil: '#252F50',
-  borde: '#34406A',
+  /** Casi negro. */
+  fondo: '#08090D',
+  superficie: '#151925',
+  superficieSutil: '#20263A',
+  borde: '#2C3450',
   superficieTranslucida: 'rgba(255, 255, 255, 0.08)',
   texto: '#F3EFE8',
   textoSuave: '#A9B3CC',
