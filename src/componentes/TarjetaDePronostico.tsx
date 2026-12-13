@@ -186,7 +186,7 @@ const estilos = StyleSheet.create({
     fontSize: 13,
     letterSpacing: 1,
     textTransform: 'uppercase',
-    color: colores.texto,
+    color: colores.pronosticoEtiqueta,
   },
   horaActividad: { fontFamily: fuentes.texto, fontSize: 13, color: colores.texto },
   principal: { flexDirection: 'row', alignItems: 'center', gap: 14 },

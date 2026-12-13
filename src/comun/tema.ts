@@ -32,6 +32,8 @@ const coloresClaros = {
   crema: '#FFF7ED',
   /** Pronóstico (CU15): fondo de la tarjeta del clima, siempre con texto `texto`. */
   pronostico: '#7CCBF8',
+  /** Título de la tarjeta del pronóstico. */
+  pronosticoEtiqueta: '#192744',
   /** Cápsula del semáforo del pronóstico y sus luces apagadas: iguales en los dos modos, para que la encendida brille. */
   semaforoFondo: '#192744',
   semaforoApagada: '#5B6480',
@@ -90,7 +92,9 @@ const coloresOscuros: typeof coloresClaros = {
   sobrePrimario: '#0D1226',
   noche: '#0D1226',
   crema: '#FFF7ED',
-  pronostico: '#1E4468',
+  /** Como el mockup "Pronóstico · B noche", con el título en naranja (5,9:1). */
+  pronostico: '#1B2540',
+  pronosticoEtiqueta: '#F2894F',
   semaforoFondo: '#192744',
   semaforoApagada: '#5B6480',
   semaforoRojo: '#FF3B30',
