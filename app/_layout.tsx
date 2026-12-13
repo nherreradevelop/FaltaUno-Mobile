@@ -65,7 +65,7 @@ export default function LayoutRaiz() {
 
   return (
     <ProveedorSesion>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <PantallasSegunSesion />
       {mostrarAnimacion ? <AnimacionDeInicio alTerminar={ocultarAnimacion} /> : null}
     </ProveedorSesion>

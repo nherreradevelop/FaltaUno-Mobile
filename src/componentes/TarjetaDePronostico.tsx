@@ -216,10 +216,10 @@ const estilos = StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 8,
     borderRadius: 999,
-    backgroundColor: colores.texto,
+    backgroundColor: colores.semaforoFondo,
   },
   // Apagadas: gris, sin su color. Encendida: más grande, en su color brillante y con halo
-  luz: { width: 16, height: 16, borderRadius: 8, backgroundColor: colores.textoSuave },
+  luz: { width: 16, height: 16, borderRadius: 8, backgroundColor: colores.semaforoApagada },
   halo: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
   haloFondo: { position: 'absolute', width: 30, height: 30, borderRadius: 15, opacity: 0.35 },
   luzEncendida: {
@@ -249,7 +249,7 @@ const estilos = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: colores.superficieTranslucida,
   },
-  barra: { width: '100%', backgroundColor: colores.texto },
+  barra: { width: '100%', backgroundColor: colores.semaforoFondo },
   apto: {
     alignSelf: 'flex-start',
     overflow: 'hidden',

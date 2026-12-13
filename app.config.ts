@@ -63,7 +63,8 @@ const config: ExpoConfig = {
   version: '0.1.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
-  userInterfaceStyle: 'light',
+  // Sigue el modo claro u oscuro del celular (ver modoOscuro en src/comun/tema.ts)
+  userInterfaceStyle: 'automatic',
   ios: {
     // Cuadrícula 2x2: clara con el celular en modo claro, noche en modo oscuro
     icon: { light: './assets/icon.png', dark: './assets/icon-noche.png' },

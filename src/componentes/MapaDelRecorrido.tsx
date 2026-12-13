@@ -3,7 +3,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { WebView } from 'react-native-webview';
 import type { Ubicacion } from '../api/tipos';
-import { colorDeAvatar, esElMismoLugar, urlDeMapaEmbebido, urlDeRecorridoEnGoogleMaps } from '../comun/formato';
+import { esElMismoLugar, urlDeMapaEmbebido, urlDeRecorridoEnGoogleMaps } from '../comun/formato';
 import { hayClaveDeMapasNativos } from '../comun/mapasNativos';
 import {
   inicialDelParticipante,
@@ -11,7 +11,7 @@ import {
   tituloDelPuntoDePartida,
   type PuntoDePartidaEnMapa,
 } from '../comun/puntosDePartida';
-import { colores, fuentes } from '../comun/tema';
+import { colorDeAvatar, colores, fuentes } from '../comun/tema';
 
 const ALTO_DEL_MAPA = 220;
 const ZOOM_DE_UN_LUGAR = 0.02;

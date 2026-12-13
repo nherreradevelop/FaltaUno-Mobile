@@ -1,8 +1,11 @@
+import { Appearance } from 'react-native';
+import { indiceDeAvatar } from './formato';
+
 /**
  * Paleta única de la app, por roles (lineamientos FaltaUno, "Colores y botones"). Mismos roles que :root en la web.
  * Ningún color se escribe a mano fuera de este archivo. Un color nuevo entra por PR, en web y mobile a la vez.
  */
-export const colores = {
+const coloresClaros = {
   // Neutros
   fondo: '#FFF7ED',
   /** Tarjetas, inputs, menús. */
@@ -23,11 +26,16 @@ export const colores = {
   primarioClaro: '#E5EBFB',
   /** Texto e íconos sobre primario, error y avatares. */
   sobrePrimario: '#FFFFFF',
-  /** Pronóstico (CU15): fondo celeste de la tarjeta del clima, siempre con texto `texto` (8,3:1). */
-  /** Fondo de marca oscuro: ícono en modo oscuro, pantalla de carga y animación de inicio. Encima va `fondo` (crema). */
+  /** Fondo de marca oscuro: ícono en modo oscuro, pantalla de carga y animación de inicio, igual en los dos modos. */
   noche: '#0D1226',
+  /** Lo que va sobre noche (puntos y nombre del logo), igual en los dos modos. */
+  crema: '#FFF7ED',
+  /** Pronóstico (CU15): fondo de la tarjeta del clima, siempre con texto `texto`. */
   pronostico: '#7CCBF8',
-  /** Luces del semáforo del pronóstico, saturadas para que brillen: solo sobre el fondo `texto`; el veredicto va en texto. */
+  /** Cápsula del semáforo del pronóstico y sus luces apagadas: iguales en los dos modos, para que la encendida brille. */
+  semaforoFondo: '#192744',
+  semaforoApagada: '#5B6480',
+  /** Luces del semáforo, saturadas para que brillen: solo sobre semaforoFondo; el veredicto va en texto. */
   semaforoRojo: '#FF3B30',
   semaforoAmarillo: '#FFD60A',
   semaforoVerde: '#30D158',
@@ -61,7 +69,61 @@ export const colores = {
   // Capas
   /** Fondo detrás de diálogos y menús modales. */
   velo: 'rgba(25, 39, 68, 0.4)',
-} as const;
+};
+
+/**
+ * Modo oscuro: mismos roles con otros tonos. Contrastes medidos (WCAG AA): texto 13,5:1 y textoSuave 7,4:1 sobre
+ * superficie; primario 5,8:1; en el oscuro, sobrePrimario pasa a noche porque los fondos de color son claros.
+ */
+const coloresOscuros: typeof coloresClaros = {
+  fondo: '#0D1226',
+  superficie: '#1A2340',
+  superficieSutil: '#252F50',
+  borde: '#34406A',
+  superficieTranslucida: 'rgba(255, 255, 255, 0.08)',
+  texto: '#F3EFE8',
+  textoSuave: '#A9B3CC',
+  primario: '#7B9BF7',
+  primarioOscuro: '#B9C9FB',
+  primarioClaro: '#1F2D5C',
+  sobrePrimario: '#0D1226',
+  noche: '#0D1226',
+  crema: '#FFF7ED',
+  pronostico: '#1E4468',
+  semaforoFondo: '#192744',
+  semaforoApagada: '#5B6480',
+  semaforoRojo: '#FF3B30',
+  semaforoAmarillo: '#FFD60A',
+  semaforoVerde: '#30D158',
+  acento: '#F26A21',
+  acentoOscuro: '#F58A4C',
+  acentoSuave: '#4A2A1A',
+  acentoTexto: '#FFB98F',
+  acentoClaro: '#F58A4C',
+  sobreAcento: '#0D1226',
+  finanzasPrimario: '#4FB8C1',
+  finanzasFuerte: '#8ED6DB',
+  finanzasSuave: '#133B41',
+  finanzasMedio: '#2E8F96',
+  balancesPrimario: '#5CC39F',
+  balancesSuave: '#15382C',
+  exito: '#8FD19E',
+  exitoSuave: '#173322',
+  advertencia: '#F5B36B',
+  advertenciaSuave: '#3D2A14',
+  error: '#F28B82',
+  errorFondo: '#3B1A1A',
+  atribucionGoogle: '#5E5E5E',
+  velo: 'rgba(0, 0, 0, 0.6)',
+};
+
+/**
+ * Modo de color del celular al abrir la app. Los estilos se arman una sola vez al cargar (StyleSheet.create),
+ * así que si se cambia el modo con la app abierta, el cambio se ve la próxima vez que se abre.
+ */
+export const modoOscuro = Appearance.getColorScheme() === 'dark';
+
+export const colores = modoOscuro ? coloresOscuros : coloresClaros;
 
 /** Relieve suave de las tarjetas, compartido entre gastos y pagos. */
 export const sombraSuave = {
@@ -72,8 +134,15 @@ export const sombraSuave = {
   elevation: 2,
 } as const;
 
-/** Fondo de los avatares con iniciales (siempre con texto sobrePrimario). Se eligen con colorDeAvatar(nombre). */
-export const coloresDeAvatar = ['#B45309', '#204DDA', '#2E7D4F', '#6D4AA3', '#0F766E', '#1A3DAE'] as const;
+/** Fondo de los avatares con iniciales (siempre con texto sobrePrimario, 4.5:1 o más). Se eligen con colorDeAvatar(nombre). */
+export const coloresDeAvatar = modoOscuro
+  ? (['#F5A35B', '#7B9BF7', '#6CC48F', '#B79AE0', '#4FC4B8', '#A3B8F8'] as const)
+  : (['#B45309', '#204DDA', '#2E7D4F', '#6D4AA3', '#0F766E', '#1A3DAE'] as const);
+
+/** Color de fondo del avatar con iniciales: siempre el mismo para el mismo nombre, para distinguir personas en las listas. */
+export function colorDeAvatar(nombre: string): string {
+  return coloresDeAvatar[indiceDeAvatar(nombre, coloresDeAvatar.length)];
+}
 
 /** Opacidad de todo control deshabilitado. */
 export const OPACIDAD_DESHABILITADO = 0.6;

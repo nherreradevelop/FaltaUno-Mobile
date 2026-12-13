@@ -118,7 +118,7 @@ function rangoDeOpacidad(entra: number, sale: number, esElPrimero: boolean, esEl
 function ElLogoElegido() {
   return (
     <View style={estilos.columna}>
-      <IconoFaltaUno tamano={120} colorDeLosLugares={colores.fondo} />
+      <IconoFaltaUno tamano={120} colorDeLosLugares={colores.crema} />
       <Text style={estilos.nombre}>faltauno</Text>
     </View>
   );
@@ -179,8 +179,8 @@ const estilos = StyleSheet.create({
   tramo: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   columna: { alignItems: 'center', gap: 14 },
-  palabra: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 54, letterSpacing: -1, color: colores.fondo },
-  nombre: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 40, letterSpacing: -0.5, color: colores.fondo },
+  palabra: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 54, letterSpacing: -1, color: colores.crema },
+  nombre: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 40, letterSpacing: -0.5, color: colores.crema },
   tabla: {
     width: 46,
     height: 112,
@@ -207,14 +207,14 @@ const estilos = StyleSheet.create({
     borderLeftWidth: 40,
     borderRightWidth: 40,
     borderBottomWidth: ALTO_CERRO_CHICO,
-    borderBottomColor: colores.fondo,
+    borderBottomColor: colores.crema,
     marginRight: -28,
   },
   cerroGrande: {
     borderLeftWidth: 50,
     borderRightWidth: 50,
     borderBottomWidth: ALTO_CERRO_GRANDE,
-    borderBottomColor: colores.fondo,
+    borderBottomColor: colores.crema,
   },
   cerroPunteado: { width: ANCHO_CERRO_PUNTEADO, height: ALTO_CERRO_PUNTEADO, marginLeft: -6 },
   ladera: {

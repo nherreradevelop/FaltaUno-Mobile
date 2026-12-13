@@ -33,18 +33,13 @@ export function iniciales(nombre: string): string {
   return (primera + ultima).toUpperCase();
 }
 
-/**
- * Color de fondo del avatar con iniciales: siempre el mismo para el mismo nombre, para distinguir personas en las listas.
- * Todos tienen contraste de al menos 4.5:1 con las iniciales en blanco.
- */
-import { coloresDeAvatar as COLORES_DE_AVATAR } from './tema';
-
-export function colorDeAvatar(nombre: string): string {
+/** Posición en la lista de colores de avatar para un nombre: siempre la misma para el mismo nombre (ver colorDeAvatar en tema.ts). */
+export function indiceDeAvatar(nombre: string, cantidadDeColores: number): number {
   let suma = 0;
   for (const caracter of nombre) {
     suma = (suma * 31 + caracter.charCodeAt(0)) % 997;
   }
-  return COLORES_DE_AVATAR[suma % COLORES_DE_AVATAR.length];
+  return suma % cantidadDeColores;
 }
 
 /**
