@@ -24,6 +24,8 @@ export const colores = {
   /** Texto e íconos sobre primario, error y avatares. */
   sobrePrimario: '#FFFFFF',
   /** Pronóstico (CU15): fondo celeste de la tarjeta del clima, siempre con texto `texto` (8,3:1). */
+  /** Fondo de marca oscuro: ícono en modo oscuro, pantalla de carga y animación de inicio. Encima va `fondo` (crema). */
+  noche: '#0D1226',
   pronostico: '#7CCBF8',
   /** Luces del semáforo del pronóstico, saturadas para que brillen: solo sobre el fondo `texto`; el veredicto va en texto. */
   semaforoRojo: '#FF3B30',

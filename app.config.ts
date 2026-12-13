@@ -49,6 +49,8 @@ const plugins: ExpoConfig['plugins'] = [
     },
   ],
   ['expo-build-properties', { android: { extraProguardRules: REGLAS_R8_ANDROID } }],
+  // Ícono de Android en modo oscuro (Expo no lo configura): ver plugins/icono-nocturno.cjs
+  './plugins/icono-nocturno.cjs',
 ];
 if (GOOGLE_IOS_CLIENT_ID) {
   plugins.push(['@react-native-google-signin/google-signin', { iosUrlScheme: esquemaUrlDeGoogleParaIos(GOOGLE_IOS_CLIENT_ID) }]);
@@ -63,6 +65,8 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
   ios: {
+    // Cuadrícula 2x2: clara con el celular en modo claro, noche en modo oscuro
+    icon: { light: './assets/icon.png', dark: './assets/icon-noche.png' },
     supportsTablet: false,
     bundleIdentifier: 'uy.faltauno.app',
     infoPlist: {

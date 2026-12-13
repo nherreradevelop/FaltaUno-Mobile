@@ -32,7 +32,33 @@ export function LogoFaltaUno({ fondo = 'claro', tamano = 18 }: PropsLogoFaltaUno
 
 const estilos = StyleSheet.create({
   logo: { alignItems: 'center' },
+  cuadricula: { flexDirection: 'row', flexWrap: 'wrap' },
   puntos: { flexDirection: 'row' },
   puntoLibre: { borderStyle: 'dashed', borderColor: colores.acento, backgroundColor: 'transparent' },
   nombre: { fontFamily: fuentes.titulos, fontWeight: '800', letterSpacing: -0.5 },
 });
+
+interface PropsIconoFaltaUno {
+  /** Lado del ícono completo. */
+  tamano: number;
+  colorDeLosLugares: string;
+}
+
+/**
+ * Ícono "cuadrícula 2x2": los mismos cuatro lugares del logo reacomodados en un cuadrado (tres ocupados y uno libre
+ * punteado). Es el ícono de la app; acá se usa en la animación de inicio. Decorativo.
+ */
+export function IconoFaltaUno({ tamano, colorDeLosLugares }: PropsIconoFaltaUno) {
+  const diametro = tamano / 2.18;
+  const separacion = diametro * 0.18;
+  const lugar = { width: diametro, height: diametro, borderRadius: diametro / 2 };
+  const lugarOcupado = [lugar, { backgroundColor: colorDeLosLugares }];
+  return (
+    <View style={[estilos.cuadricula, { width: tamano, gap: separacion }]}>
+      <View style={lugarOcupado} />
+      <View style={lugarOcupado} />
+      <View style={lugarOcupado} />
+      <View style={[lugar, estilos.puntoLibre, { borderWidth: diametro * 0.13 }]} />
+    </View>
+  );
+}

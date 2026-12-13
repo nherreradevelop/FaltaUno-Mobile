@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { colores, fuentes } from '../comun/tema';
-import { LogoFaltaUno } from './LogoFaltaUno';
+import { IconoFaltaUno } from './LogoFaltaUno';
 
 /** Duración total, fundido final incluido: no más de 2 segundos. */
 const DURACION_MS = 2000;
@@ -20,7 +20,8 @@ const TRAMOS = [
 const SALIDA_DE_LA_PANTALLA = DURACION_MS - 250;
 
 /**
- * Animación al abrir la app: recorre las ideas de logo hasta llegar al elegido. Es decorativa: el lector de pantalla
+ * Animación al abrir la app: recorre las ideas de logo hasta llegar al elegido, sobre el fondo noche de la
+ * pantalla de carga (así no hay salto de color). Es decorativa: el lector de pantalla
  * no la anuncia, y si el sistema pide reducir el movimiento no se muestra (Experiencia de uso, accesibilidad).
  */
 export function AnimacionDeInicio({ alTerminar }: { alTerminar: () => void }) {
@@ -82,7 +83,7 @@ export function AnimacionDeInicio({ alTerminar }: { alTerminar: () => void }) {
         <LaTarjetaDeFalta />
       </Tramo>
       <Tramo progreso={progreso} indice={3}>
-        <LogoFaltaUno tamano={26} />
+        <ElLogoElegido />
       </Tramo>
     </Animated.View>
   );
@@ -111,6 +112,16 @@ function rangoDeOpacidad(entra: number, sale: number, esElPrimero: boolean, esEl
     outputRange: [esElPrimero ? 1 : 0, 1, 1, 0],
     extrapolate: 'clamp' as const,
   };
+}
+
+/** El logo elegido: la cuadrícula de lugares, igual que el ícono de la app en modo oscuro, con el nombre debajo. */
+function ElLogoElegido() {
+  return (
+    <View style={estilos.columna}>
+      <IconoFaltaUno tamano={120} colorDeLosLugares={colores.fondo} />
+      <Text style={estilos.nombre}>faltauno</Text>
+    </View>
+  );
 }
 
 /** Idea 5: "falta" y una tabla de surf con el 1. */
@@ -164,12 +175,12 @@ const LARGO_LADERA = Math.hypot(ANCHO_CERRO_PUNTEADO / 2, ALTO_CERRO_PUNTEADO);
 const ANGULO_LADERA = `${(Math.atan2(ALTO_CERRO_PUNTEADO, ANCHO_CERRO_PUNTEADO / 2) * 180) / Math.PI}deg`;
 
 const estilos = StyleSheet.create({
-  pantalla: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colores.fondo },
+  pantalla: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colores.noche },
   tramo: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   columna: { alignItems: 'center', gap: 14 },
-  palabra: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 54, letterSpacing: -1, color: colores.primario },
-  nombre: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 40, letterSpacing: -0.5, color: colores.texto },
+  palabra: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 54, letterSpacing: -1, color: colores.fondo },
+  nombre: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 40, letterSpacing: -0.5, color: colores.fondo },
   tabla: {
     width: 46,
     height: 112,
@@ -179,7 +190,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     transform: [{ rotate: '14deg' }],
   },
-  numeroDeLaTabla: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 28, color: colores.sobreAcento },
+  numeroDeLaTabla: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 28, color: colores.noche },
   tarjeta: {
     width: 50,
     height: 66,
@@ -189,21 +200,21 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     transform: [{ rotate: '10deg' }],
   },
-  numeroDeLaTarjeta: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 34, color: colores.sobreAcento },
+  numeroDeLaTarjeta: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 34, color: colores.noche },
   cerros: { flexDirection: 'row', alignItems: 'flex-end' },
   cerro: { width: 0, height: 0, borderStyle: 'solid', borderLeftColor: 'transparent', borderRightColor: 'transparent' },
   cerroChico: {
     borderLeftWidth: 40,
     borderRightWidth: 40,
     borderBottomWidth: ALTO_CERRO_CHICO,
-    borderBottomColor: colores.primario,
+    borderBottomColor: colores.fondo,
     marginRight: -28,
   },
   cerroGrande: {
     borderLeftWidth: 50,
     borderRightWidth: 50,
     borderBottomWidth: ALTO_CERRO_GRANDE,
-    borderBottomColor: colores.primario,
+    borderBottomColor: colores.fondo,
   },
   cerroPunteado: { width: ANCHO_CERRO_PUNTEADO, height: ALTO_CERRO_PUNTEADO, marginLeft: -6 },
   ladera: {
