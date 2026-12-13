@@ -4,6 +4,7 @@ import type { Deporte, OrdenDeBusqueda } from '../api/tipos';
 import { ATAJOS_DE_FECHA, atajoDelRango, ETIQUETA_ATAJO, rangoDelAtajo, type AtajoDeFecha } from '../comun/fechasRapidas';
 import { alternar, cantidadEnMasFiltros, type FiltrosEnEdicion } from '../comun/filtrosDeBusqueda';
 import { colores, fuentes } from '../comun/tema';
+import { IconoDeporte } from './IconoDeporte';
 
 export const ETIQUETA_ORDEN: Record<OrdenDeBusqueda, string> = {
   recomendadas: 'Recomendadas',
@@ -66,6 +67,13 @@ export function FiltrosRapidos({
             <Chip
               key={deporte.id}
               texto={deporte.nombre}
+              icono={
+                <IconoDeporte
+                  clave={deporte.icono}
+                  tamano={16}
+                  color={filtros.deportes.includes(deporte.id) ? colores.primarioOscuro : colores.texto}
+                />
+              }
               elegido={filtros.deportes.includes(deporte.id)}
               alPresionar={() => cambiar({ deportes: alternar(filtros.deportes, deporte.id) })}
             />
@@ -173,11 +181,13 @@ export function CampoDeBusqueda({ texto, alCambiar }: { texto: string; alCambiar
 
 export function Chip({
   texto,
+  icono,
   elegido,
   alPresionar,
   rol = 'checkbox',
 }: {
   texto: string;
+  icono?: ReactNode;
   elegido: boolean;
   alPresionar: () => void;
   rol?: 'checkbox' | 'button';
@@ -190,6 +200,7 @@ export function Chip({
       hitSlop={{ top: 4, bottom: 4 }}
       style={[estilos.chip, elegido ? estilos.chipElegido : null]}
     >
+      {icono}
       <Text style={[estilos.textoChip, elegido ? estilos.textoChipElegido : null]}>{texto}</Text>
     </Pressable>
   );
@@ -204,6 +215,9 @@ const estilos = StyleSheet.create({
   orden: { fontFamily: fuentes.texto, fontSize: 14, fontWeight: '700', color: colores.primario },
   aviso: { paddingHorizontal: 20, fontFamily: fuentes.texto, fontSize: 13, color: colores.textoSuave, textAlign: 'right' },
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 18,

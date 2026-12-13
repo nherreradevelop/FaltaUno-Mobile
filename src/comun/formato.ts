@@ -5,6 +5,17 @@ export function formatearValoracion(valoracion: number): string {
   return valoracion.toFixed(2).replace('.', ',');
 }
 
+/** Valoración con una cifra decimal para las tarjetas: "4,3". */
+export function formatearValoracionCorta(valoracion: number): string {
+  return valoracion.toFixed(1).replace('.', ',');
+}
+
+/** "Falta 1", "Faltan 3" (Explorar y detalle). */
+export function textoDeCuantosFaltan(libres: number): string {
+  if (libres === 1) return 'Falta 1';
+  return `Faltan ${libres}`;
+}
+
 /** CU04 A1: "1 actividad", "12 actividades". */
 export function formatearCantidadActividades(cantidad: number): string {
   return cantidad === 1 ? '1 actividad' : `${cantidad} actividades`;
