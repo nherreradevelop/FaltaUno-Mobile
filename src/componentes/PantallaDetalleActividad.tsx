@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { obtenerDetalleDeActividad, obtenerParticipantes } from '../api/actividades';
 import type { DetalleActividad, NivelActividad, ParticipanteDeActividad } from '../api/tipos';
 import type { MiValoracion } from '../api/valoraciones';
-import { formatearFechaHora, formatearHora, formatearMonto } from '../comun/formato';
+import { formatearFechaHora, formatearHora, formatearMonto, textoDeCuantosFaltan } from '../comun/formato';
 import {
   ACCIONES_DEL_MENU,
   filasDeParticipantes,
@@ -28,6 +28,7 @@ import { ETIQUETA_ESTADO } from '../comun/mensajesPerfil';
 import { colores, fuentes, OPACIDAD_DESHABILITADO } from '../comun/tema';
 import { MENSAJES_VALORACION } from '../comun/valoraciones';
 import { Avatar } from './Avatar';
+import { IconoDeporte } from './IconoDeporte';
 import { Boton } from './Boton';
 import { EstrellasDeValoracion } from './EstrellasDeValoracion';
 import { FormularioDeValoracion } from './FormularioDeValoracion';
@@ -477,7 +478,6 @@ function DetalleDeLaActividad(props: PropsDetalle) {
     <View style={estilos.encabezado}>
       <View style={estilos.cabecera}>
         <View style={estilos.etiquetas}>
-          <Text style={estilos.etiqueta}>{actividad.deporte.nombre}</Text>
           {/* CU09 RN4: estado de la actividad */}
           <Text style={[estilos.etiqueta, estiloDeEstado(actividad.estado)]}>{ETIQUETA_ESTADO[actividad.estado]}</Text>
           <Text style={[estilos.etiqueta, estilos.etiquetaNeutra]}>{ETIQUETA_NIVEL[actividad.nivel]}</Text>
@@ -486,7 +486,14 @@ function DetalleDeLaActividad(props: PropsDetalle) {
         </View>
         <Text style={estilos.titulo}>{actividad.nombre}</Text>
         {/* Si el organizador es el propio usuario, ya lo dice la etiqueta "Sos el organizador" */}
-        {actividad.miRol !== 'organizador' ? <Organizador organizador={actividad.organizador} /> : null}
+        {/* Organizador a la izquierda y deporte a la derecha, en la misma fila */}
+        <View style={estilos.filaOrganizador}>
+          {actividad.miRol !== 'organizador' ? <Organizador organizador={actividad.organizador} /> : <View />}
+          <View style={estilos.deporteDetalle}>
+            <IconoDeporte clave={actividad.deporte.icono} tamano={20} />
+            <Text style={estilos.textoDeporteDetalle}>{actividad.deporte.nombre}</Text>
+          </View>
+        </View>
         <AvisoDeEstado actividad={actividad} />
       </View>
 
@@ -564,12 +571,6 @@ function LugaresDeLaActividad({ actividad }: { actividad: DetalleActividad }) {
       </View>
     </View>
   );
-}
-
-/** "Falta 1", "Faltan 3". */
-function textoDeCuantosFaltan(libres: number): string {
-  if (libres === 1) return 'Falta 1';
-  return `Faltan ${libres}`;
 }
 
 /** CU09 A1: quién va, con avatares, sin tener que bajar hasta las pestañas. */
@@ -669,7 +670,8 @@ function Pronostico({ actividad }: { actividad: DetalleActividad }) {
       <View style={[estilos.tarjeta, estilos.pronostico]}>
         <Text style={estilos.subtituloPronostico}>Pronóstico para la actividad</Text>
         <Text style={estilos.texto}>
-          Aún no hay información del clima para este día. Va a aparecer una semana antes de la fecha de inicio.
+          Todavía no hay pronóstico para este día. Aparecerá <Text style={estilos.negrita}>una semana antes</Text> de la fecha de
+          inicio.
         </Text>
       </View>
     );
@@ -989,6 +991,17 @@ const estilos = StyleSheet.create({
   etiquetaNeutra: { backgroundColor: colores.superficie, color: colores.texto, borderWidth: 1, borderColor: colores.borde },
   titulo: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 26, color: colores.texto },
   organizador: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  filaOrganizador: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  deporteDetalle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: colores.primarioClaro,
+  },
+  textoDeporteDetalle: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 16, color: colores.primarioOscuro },
   nombreOrganizador: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.texto },
   datoTitulo: { fontFamily: fuentes.texto, fontSize: 13, color: colores.textoSuave },
   datoValor: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.texto },

@@ -60,10 +60,9 @@ export function ResultadosDeBusqueda({ filtros, ubicacion }: PropsResultados) {
   const subirAlInicio = useRef({ scrollToTop: () => lista.current?.getScrollResponder()?.scrollTo({ y: 0, animated: true }) });
   useScrollToTop(subirAlInicio);
   const actualizacion = useActualizacionAlVolver();
-  const gestionando = useActividadesPorGrupo('gestionando', FILTROS_INICIALES, ubicacion, actualizacion);
   const unido = useActividadesPorGrupo('unido', FILTROS_INICIALES, ubicacion, actualizacion);
   const otras = useActividadesPorGrupo('otras', filtros, ubicacion, actualizacion);
-  const propiasListas = terminoLaPrimeraCarga(gestionando) && terminoLaPrimeraCarga(unido);
+  const propiasListas = terminoLaPrimeraCarga(unido);
   if (!propiasListas) {
     return (
       <View style={estilos.esqueleto}>
@@ -73,12 +72,6 @@ export function ResultadosDeBusqueda({ filtros, ubicacion }: PropsResultados) {
   }
 
   const todasLasSecciones = [
-    {
-      key: 'gestionando',
-      titulo: 'Actividades que estás organizando',
-      data: gestionando.actividades,
-      resultado: gestionando,
-    },
     {
       key: 'unido',
       titulo: 'Actividades a las que te uniste',
