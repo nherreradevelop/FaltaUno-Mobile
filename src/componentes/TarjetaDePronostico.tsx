@@ -33,8 +33,8 @@ export function TarjetaDePronostico({ tarjeta, horaActividad, aptoPara }: PropsT
         </Text>
         <Text style={estilos.horaActividad}>a las {horaActividad}</Text>
       </View>
-      {datoPrincipal ? <DatoPrincipal dato={datoPrincipal} otrosDatos={otrosDatos} /> : null}
       <Semaforo tarjeta={tarjeta} />
+      {datoPrincipal ? <DatoPrincipal dato={datoPrincipal} otrosDatos={otrosDatos} /> : null}
       {tarjeta.mejorHorario ? <MejorHorarioSugerido mejorHorario={tarjeta.mejorHorario} horaActividad={horaActividad} /> : null}
       {aptoPara ? <Text style={estilos.apto}>{aptoPara}</Text> : null}
       {tarjeta.avisos.length > 0 ? (
