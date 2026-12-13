@@ -4,28 +4,19 @@ import { colores, fuentes, OPACIDAD_DESHABILITADO } from '../comun/tema';
 type TonoBoton = 'marca' | 'finanzas' | 'balances';
 
 /**
- * relleno/textoRelleno: botón principal. contorno: borde y texto del secundario.
- * En la marca el principal es naranja y el secundario azul; en las secciones financieras ambos usan su color.
+ * relleno/textoRelleno: botón principal, naranja en toda la app. contorno: borde y texto del secundario, que en las
+ * secciones financieras toma el color de la sección (gastos en azul, balances en celeste).
  */
+const principalNaranja = {
+  relleno: colores.acento,
+  rellenoPresionado: colores.acentoClaro,
+  textoRelleno: colores.sobreAcento,
+};
+
 const tonos = {
-  marca: {
-    relleno: colores.acento,
-    rellenoPresionado: colores.acentoClaro,
-    textoRelleno: colores.sobreAcento,
-    contorno: colores.primario,
-  },
-  finanzas: {
-    relleno: colores.finanzasPrimario,
-    rellenoPresionado: colores.finanzasFuerte,
-    textoRelleno: colores.sobrePrimario,
-    contorno: colores.finanzasPrimario,
-  },
-  balances: {
-    relleno: colores.balancesPrimario,
-    rellenoPresionado: colores.balancesPrimario,
-    textoRelleno: colores.sobrePrimario,
-    contorno: colores.balancesPrimario,
-  },
+  marca: { ...principalNaranja, contorno: colores.primario },
+  finanzas: { ...principalNaranja, contorno: colores.finanzasPrimario },
+  balances: { ...principalNaranja, contorno: colores.balancesPrimario },
 };
 
 type PaletaBoton = (typeof tonos)[TonoBoton];
