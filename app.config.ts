@@ -73,7 +73,7 @@ const config: ExpoConfig = {
   android: {
     package: 'uy.faltauno.app',
     adaptiveIcon: {
-      backgroundColor: '#FFFFFF',
+      backgroundColor: '#FFF7ED',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
