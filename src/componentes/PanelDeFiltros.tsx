@@ -1,12 +1,14 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { FranjaHoraria, NivelActividad } from '../api/tipos';
+import type { Deporte, FranjaHoraria, NivelActividad } from '../api/tipos';
 import { alternar, hayErrores, validarFiltros, type FiltrosEnEdicion } from '../comun/filtrosDeBusqueda';
 import { ETIQUETA_FRANJA, ETIQUETA_NIVEL } from '../comun/mensajesExplorar';
 import { colores, fuentes, OPACIDAD_DESHABILITADO } from '../comun/tema';
 import { Boton } from './Boton';
 import { Chip } from './FiltrosRapidos';
+import { IconoDeporte } from './IconoDeporte';
 import { SelectorDeFecha } from './SelectorDeFecha';
 
 const NIVELES: NivelActividad[] = ['principiante', 'intermedio', 'avanzado'];
@@ -20,15 +22,16 @@ interface PropsPanel {
   filtrosAplicados: FiltrosEnEdicion;
   /** null: no se pudieron cargar (CU08 ER2) o todavía se están cargando. */
   departamentos: string[] | null;
+  deportes: Deporte[] | null;
   alAplicar: (filtros: FiltrosEnEdicion) => void;
   alCerrar: () => void;
 }
 
 /**
- * CU08 A2 a A6: "Más filtros" en una hoja que sube desde abajo (nivel, franja, fechas, departamento y cantidad).
- * Deporte, búsqueda y orden están en la pantalla. Los cambios se aplican al tocar "Ver actividades"; cerrar los descarta.
+ * CU08 A1 a A6: hoja con nivel, franja, fechas, departamento, cantidad y deportes al final.
+ * Los cambios se aplican al tocar "Ver actividades"; cerrar los descarta. Búsqueda y orden quedan en la pantalla.
  */
-export function PanelDeFiltros({ visible, filtrosAplicados, departamentos, alAplicar, alCerrar }: PropsPanel) {
+export function PanelDeFiltros({ visible, filtrosAplicados, departamentos, deportes, alAplicar, alCerrar }: PropsPanel) {
   const [filtros, setFiltros] = useState<FiltrosEnEdicion>(filtrosAplicados);
   const [mostrarErrores, setMostrarErrores] = useState(false);
 
@@ -46,9 +49,9 @@ export function PanelDeFiltros({ visible, filtrosAplicados, departamentos, alApl
     setFiltros((anteriores) => ({ ...anteriores, ...cambios }));
   }
 
-  /** Restablece solo lo que está en este panel: deporte, búsqueda y orden quedan como estaban. */
+  /** Restablece todos los filtros del panel, incluidos los deportes; conserva búsqueda y orden. */
   function restablecer() {
-    cambiar({ niveles: [], franjas: [], desde: '', hasta: '', departamentos: [], cupoMaximo: '' });
+    cambiar({ deportes: [], niveles: [], franjas: [], desde: '', hasta: '', departamentos: [], cupoMaximo: '' });
   }
 
   function aplicar() {
@@ -64,16 +67,26 @@ export function PanelDeFiltros({ visible, filtrosAplicados, departamentos, alApl
       <View style={estilos.velo}>
         <Pressable style={estilos.flex} accessibilityRole="button" accessibilityLabel="Cerrar filtros" onPress={alCerrar} />
         <SafeAreaView edges={['bottom']} style={estilos.hoja}>
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <KeyboardAvoidingView style={estilos.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <View style={estilos.agarre} />
             <View style={estilos.barra}>
               <Text style={estilos.titulo}>Más filtros</Text>
-              <Pressable accessibilityRole="button" onPress={restablecer} hitSlop={12}>
-                <Text style={estilos.enlace}>Restablecer</Text>
-              </Pressable>
+              <View style={estilos.accionesBarra}>
+                <Pressable accessibilityRole="button" onPress={restablecer} hitSlop={12}>
+                  <Text style={estilos.enlace}>Restablecer</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Cerrar filtros"
+                  onPress={alCerrar}
+                  style={estilos.cerrar}
+                >
+                  <MaterialCommunityIcons name="close" size={24} color={colores.texto} />
+                </Pressable>
+              </View>
             </View>
 
-            <ScrollView contentContainerStyle={estilos.contenido} keyboardShouldPersistTaps="handled">
+            <ScrollView style={estilos.flex} contentContainerStyle={estilos.contenido} keyboardShouldPersistTaps="handled">
               {/* A6 */}
               <Grupo titulo="Nivel">
                 {NIVELES.map((nivel) => (
@@ -133,6 +146,25 @@ export function PanelDeFiltros({ visible, filtrosAplicados, departamentos, alApl
 
               {/* A3 */}
               <SelectorDeCantidad valor={filtros.cupoMaximo} alCambiar={(cupoMaximo) => cambiar({ cupoMaximo })} />
+              {/* A1: la misma selección de la fila de deportes, disponible también al final del panel. */}
+              {deportes ? (
+                <Grupo titulo="Deportes">
+                  {deportes.map((deporte) => (
+                    <Chip
+                      key={deporte.id}
+                      texto={deporte.nombre}
+                      icono={
+                        <IconoDeporte
+                          clave={deporte.icono}
+                          color={filtros.deportes.includes(deporte.id) ? colores.primarioOscuro : colores.texto}
+                        />
+                      }
+                      elegido={filtros.deportes.includes(deporte.id)}
+                      alPresionar={() => cambiar({ deportes: alternar(filtros.deportes, deporte.id) })}
+                    />
+                  ))}
+                </Grupo>
+              ) : null}
             </ScrollView>
 
             <View style={estilos.pie}>
@@ -217,13 +249,15 @@ const estilos = StyleSheet.create({
   flex: { flex: 1 },
   velo: { flex: 1, backgroundColor: colores.velo, justifyContent: 'flex-end' },
   hoja: {
-    maxHeight: '88%',
+    height: '88%',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     backgroundColor: colores.fondo,
     overflow: 'hidden',
   },
   agarre: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, marginTop: 10, backgroundColor: colores.borde },
+  accionesBarra: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  cerrar: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   barra: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -240,7 +274,7 @@ const estilos = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   fechas: { flexDirection: 'row', gap: 12 },
   fecha: { flex: 1 },
-  cantidad: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  cantidad: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   controlesCantidad: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   botonCantidad: {
     width: 44,

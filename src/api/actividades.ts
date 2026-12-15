@@ -68,6 +68,13 @@ function esActividadEncontrada(valor: unknown): valor is ActividadEncontrada {
     typeof actividad.departamento === 'string' &&
     typeof actividad.nivel === 'string' &&
     typeof actividad.cuposLibres === 'number' &&
+    typeof actividad.cupoMaximo === 'number' &&
+    Number.isInteger(actividad.cupoMaximo) &&
+    actividad.cupoMaximo > 0 &&
+    typeof actividad.cuposOcupados === 'number' &&
+    Number.isInteger(actividad.cuposOcupados) &&
+    actividad.cuposOcupados >= 0 &&
+    actividad.cuposLibres === Math.max(0, actividad.cupoMaximo - actividad.cuposOcupados) &&
     typeof actividad.tieneVehiculo === 'boolean' &&
     typeof actividad.requiereVehiculo === 'boolean' &&
     esOrganizadorValido(actividad.organizador) &&

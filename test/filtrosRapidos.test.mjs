@@ -33,8 +33,9 @@ describe('Filtros de Explorar', () => {
     assert.equal(enEdicion.cupoMaximo, '8');
     assert.deepEqual(aFiltrosDeBusqueda(enEdicion), { ...guardados, texto: '', orden: 'recomendadas' });
   });
-  it('"Más filtros" no cuenta deporte, búsqueda ni orden', () => {
-    assert.equal(cantidadEnMasFiltros({ ...FILTROS_VACIOS, deportes: [1], texto: 'pando', orden: 'proximas' }), 0);
+  it('"Más filtros" cuenta los deportes una sola vez y no cuenta búsqueda ni orden', () => {
+    assert.equal(cantidadEnMasFiltros({ ...FILTROS_VACIOS, texto: 'pando', orden: 'proximas' }), 0);
+    assert.equal(cantidadEnMasFiltros({ ...FILTROS_VACIOS, deportes: [1, 2], texto: 'pando', orden: 'proximas' }), 1);
     assert.equal(
       cantidadEnMasFiltros({ ...FILTROS_VACIOS, niveles: ['avanzado'], departamentos: ['Rocha'], cupoMaximo: '4' }),
       3,

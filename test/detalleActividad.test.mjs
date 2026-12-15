@@ -22,7 +22,7 @@ registerHooks({
     }
   },
 });
-const { obtenerDetalleDeActividad } = await import('../src/api/actividades.ts');
+const { obtenerDetalleDeActividad, buscarActividades } = await import('../src/api/actividades.ts');
 const detalle = {
   id: 'actividad-1',
   nombre: 'Surf',
@@ -88,5 +88,48 @@ describe('CU09 H01 contrato del detalle', () => {
       },
     };
     assert.equal((await obtenerDetalleDeActividad('actividad-1')).nombre, 'Surf');
+  });
+});
+
+describe('CU08 – Contrato de las cards de búsqueda', () => {
+  const filtros = { deportes: [], departamentos: [], niveles: [], franjas: [], desde: '', hasta: '', cupoMaximo: null };
+  const actividad = {
+    id: 'actividad-1',
+    nombre: 'Surf',
+    deporte: { id: 1, nombre: 'Surf', icono: 'surf' },
+    fechaHoraInicio: '2026-12-15T12:00:00Z',
+    departamento: 'Rocha',
+    nivel: 'intermedio',
+    cupoMaximo: 6,
+    cuposOcupados: 4,
+    cuposLibres: 2,
+    tieneVehiculo: false,
+    requiereVehiculo: false,
+    organizador: null,
+    esOrganizador: false,
+  };
+  function responder(cambios = {}) {
+    globalThis.__respuestaDetalle = { actividades: [{ ...actividad, ...cambios }], pagina: 1, hayMas: false };
+  }
+  it('FP: conserva el ícono y los cupos necesarios para dibujar puntos llenos y vacíos', async () => {
+    responder();
+    const resultado = await buscarActividades(filtros, 1, null);
+    assert.deepEqual(resultado.actividades, [actividad]);
+  });
+  it('ER4: rechaza cupos ausentes o inválidos en lugar de mostrar NaN en la card', async () => {
+    for (const cambios of [
+      { cupoMaximo: undefined },
+      { cuposOcupados: undefined },
+      { cupoMaximo: 0 },
+      { cuposOcupados: NaN },
+      { cuposOcupados: -1 },
+    ]) {
+      responder(cambios);
+      await assert.rejects(buscarActividades(filtros, 1, null), (error) => error.codigo === 'RESPUESTA_INVALIDA');
+    }
+  });
+  it('ER4: rechaza una ocupación que contradice los cupos libres', async () => {
+    responder({ cuposOcupados: 1 });
+    await assert.rejects(buscarActividades(filtros, 1, null), (error) => error.codigo === 'RESPUESTA_INVALIDA');
   });
 });

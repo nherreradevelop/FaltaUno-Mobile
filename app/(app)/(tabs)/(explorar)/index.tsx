@@ -14,6 +14,7 @@ import { CampoDeBusqueda, FiltrosRapidos } from '../../../../src/componentes/Fil
 import {
   aFiltrosDeBusqueda,
   aFiltrosEnEdicion,
+  cantidadEnMasFiltros,
   FILTROS_VACIOS,
   hayErrores,
   validarFiltros,
@@ -142,7 +143,12 @@ export default function PantallaExplorar() {
         </View>
       </View>
 
-      <CampoDeBusqueda texto={textoDeBusqueda.texto} alCambiar={textoDeBusqueda.cambiar} />
+      <CampoDeBusqueda
+        texto={textoDeBusqueda.texto}
+        alCambiar={textoDeBusqueda.cambiar}
+        alAbrirFiltros={() => setPanelVisible(true)}
+        cantidadFiltros={cantidadEnMasFiltros(filtros)}
+      />
       {filtrosSesion.filtros ? (
         <FiltrosRapidos
           filtros={filtros}
@@ -191,6 +197,7 @@ export default function PantallaExplorar() {
         visible={panelVisible}
         filtrosAplicados={filtros}
         departamentos={opciones.departamentos}
+        deportes={opciones.deportes}
         alAplicar={aplicarFiltros}
         alCerrar={() => setPanelVisible(false)}
       />

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1032001487139",
+    "project_id": "faltauno-android",
+    "storage_bucket": "faltauno-android.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1032001487139:android:ee176a0792c68c4c2c4c96",
+        "android_client_info": {
+          "package_name": "uy.faltauno.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBu9z-GRcULXeXTq-UE2xyaNdwtIDxKz4U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

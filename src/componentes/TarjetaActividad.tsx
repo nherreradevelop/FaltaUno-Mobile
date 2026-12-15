@@ -19,7 +19,7 @@ const LUGARES_PARA_URGENCIA = 2;
  */
 export const TarjetaActividad = memo(function TarjetaActividad({ actividad }: { actividad: ActividadEncontrada }) {
   const { cuposLibres, cupoMaximo, cuposOcupados } = actividad;
-  const ocupados = Math.min(cuposOcupados, cupoMaximo);
+  const ocupados = cuposOcupados;
   const urgente = cuposLibres > 0 && cuposLibres <= LUGARES_PARA_URGENCIA;
 
   return (
@@ -63,7 +63,7 @@ export const TarjetaActividad = memo(function TarjetaActividad({ actividad }: { 
       </View>
 
       <View style={estilos.lugares} accessibilityLabel={`${ocupados} de ${cupoMaximo} lugares ocupados`}>
-        <View style={estilos.puntos}>
+        <View style={estilos.puntos} accessible={false} importantForAccessibility="no-hide-descendants">
           {Array.from({ length: cupoMaximo }, (_, indice) => (
             <View key={indice} style={indice < ocupados ? estilos.punto : [estilos.punto, estilos.puntoLibre]} />
           ))}

@@ -1,8 +1,9 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { Deporte, OrdenDeBusqueda } from '../api/tipos';
 import { ATAJOS_DE_FECHA, atajoDelRango, ETIQUETA_ATAJO, rangoDelAtajo, type AtajoDeFecha } from '../comun/fechasRapidas';
-import { alternar, cantidadEnMasFiltros, type FiltrosEnEdicion } from '../comun/filtrosDeBusqueda';
+import { alternar, type FiltrosEnEdicion } from '../comun/filtrosDeBusqueda';
 import { colores, fuentes } from '../comun/tema';
 import { IconoDeporte } from './IconoDeporte';
 
@@ -15,21 +16,14 @@ const ORDENES: OrdenDeBusqueda[] = ['recomendadas', 'proximas', 'cercanas'];
 
 interface PropsFiltrosRapidos {
   filtros: FiltrosEnEdicion;
-  /** null: no se pudieron cargar (CU08 ER2) o todavía se están cargando. */
   deportes: Deporte[] | null;
-  /** "Más cercanas" necesita la ubicación del usuario (RN1). */
   hayUbicacion: boolean;
   alCambiar: (filtros: FiltrosEnEdicion) => void;
-  /** Abre "Más filtros". */
   alAbrirMasFiltros: () => void;
-  /** Acción principal de la pantalla, a la izquierda del orden. */
   accionPrincipal?: ReactNode;
 }
 
-/**
- * CU08 A1 y A2 a la vista (rediseño de Explorar): deportes, atajos de fecha, departamento y orden.
- * Cada toque se aplica enseguida; lo demás está en "Más filtros".
- */
+/** CU08 A1/A2: fechas segmentadas y deportes en círculos; conserva selección múltiple y aplicación inmediata. */
 export function FiltrosRapidos({
   filtros,
   deportes,
@@ -40,91 +34,85 @@ export function FiltrosRapidos({
 }: PropsFiltrosRapidos) {
   const [eligiendoOrden, setEligiendoOrden] = useState(false);
   const atajoElegido = atajoDelRango({ desde: filtros.desde, hasta: filtros.hasta });
-  const cantidadMasFiltros = cantidadEnMasFiltros(filtros);
-
+  const fechasPersonalizadas = atajoElegido === null && (filtros.desde !== '' || filtros.hasta !== '');
   function cambiar(cambios: Partial<FiltrosEnEdicion>) {
     alCambiar({ ...filtros, ...cambios });
   }
-
   function elegirAtajo(atajo: AtajoDeFecha) {
-    // Tocar el atajo elegido lo saca
-    if (atajo === atajoElegido) cambiar({ desde: '', hasta: '' });
-    else cambiar(rangoDelAtajo(atajo));
+    cambiar(atajo === atajoElegido ? { desde: '', hasta: '' } : rangoDelAtajo(atajo));
   }
-
   function elegirOrden(orden: OrdenDeBusqueda) {
     setEligiendoOrden(false);
     if (orden !== filtros.orden) cambiar({ orden });
   }
-
   return (
     <View style={estilos.contenedor}>
-      {/* A1 */}
+      <View style={estilos.segmentos}>
+        {ATAJOS_DE_FECHA.map((atajo) => (
+          <Pressable
+            key={atajo}
+            accessibilityRole="checkbox"
+            accessibilityLabel={ETIQUETA_ATAJO[atajo]}
+            accessibilityState={{ checked: atajo === atajoElegido }}
+            onPress={() => elegirAtajo(atajo)}
+            style={[estilos.segmento, atajo === atajoElegido ? estilos.segmentoElegido : null]}
+          >
+            <Text style={[estilos.textoSegmento, atajo === atajoElegido ? estilos.textoElegido : null]}>
+              {atajo === 'finde' ? 'Finde' : ETIQUETA_ATAJO[atajo]}
+            </Text>
+          </Pressable>
+        ))}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Elegir fechas"
+          onPress={alAbrirMasFiltros}
+          style={[estilos.segmento, fechasPersonalizadas ? estilos.segmentoElegido : null]}
+        >
+          <MaterialCommunityIcons
+            name="calendar-blank-outline"
+            size={16}
+            color={fechasPersonalizadas ? colores.sobrePrimario : colores.texto}
+          />
+          <Text style={[estilos.textoSegmento, fechasPersonalizadas ? estilos.textoElegido : null]}>Fechas</Text>
+        </Pressable>
+      </View>
       {deportes ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={estilos.fila}>
-          <Chip texto="Todos" elegido={filtros.deportes.length === 0} alPresionar={() => cambiar({ deportes: [] })} />
+        <ScrollView
+          horizontal
+          style={estilos.scrollDeportes}
+          contentContainerStyle={estilos.deportes}
+          showsHorizontalScrollIndicator
+          persistentScrollbar
+          nestedScrollEnabled
+          accessibilityLabel="Deportes. Deslizá hacia los lados para ver todos."
+        >
           {deportes.map((deporte) => (
-            <Chip
+            <DeporteCircular
               key={deporte.id}
-              texto={deporte.nombre}
-              icono={
-                <IconoDeporte
-                  clave={deporte.icono}
-                  tamano={16}
-                  color={filtros.deportes.includes(deporte.id) ? colores.primarioOscuro : colores.texto}
-                />
-              }
+              deporte={deporte}
               elegido={filtros.deportes.includes(deporte.id)}
               alPresionar={() => cambiar({ deportes: alternar(filtros.deportes, deporte.id) })}
             />
           ))}
         </ScrollView>
       ) : null}
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={estilos.fila}>
-        <Chip
-          texto={cantidadMasFiltros > 0 ? `Filtros · ${cantidadMasFiltros}` : 'Filtros'}
-          elegido={cantidadMasFiltros > 0}
-          rol="button"
-          alPresionar={alAbrirMasFiltros}
-        />
-        {/* A2 */}
-        {ATAJOS_DE_FECHA.map((atajo) => (
-          <Chip
-            key={atajo}
-            texto={ETIQUETA_ATAJO[atajo]}
-            elegido={atajo === atajoElegido}
-            alPresionar={() => elegirAtajo(atajo)}
-          />
-        ))}
-        {/* A5: se elige en "Más filtros" */}
-        <Chip
-          texto={`${etiquetaDeDepartamentos(filtros.departamentos)} ▾`}
-          elegido={filtros.departamentos.length > 0}
-          rol="button"
-          alPresionar={alAbrirMasFiltros}
-        />
-      </ScrollView>
-
       <View style={estilos.filaOrden}>
-        <View style={estilos.accionPrincipal}>{accionPrincipal}</View>
-        <Text style={estilos.textoSuave}>Ordenar por</Text>
+        {accionPrincipal}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Ordenar por: ${ETIQUETA_ORDEN[filtros.orden]}. Cambiar`}
           onPress={() => setEligiendoOrden(true)}
-          hitSlop={10}
+          style={estilos.selectorOrden}
         >
-          <Text style={estilos.orden}>{ETIQUETA_ORDEN[filtros.orden]} ▾</Text>
+          <Text style={estilos.orden}>{ETIQUETA_ORDEN[filtros.orden]}</Text>
+          <MaterialCommunityIcons name="chevron-down" size={20} color={colores.primario} />
         </Pressable>
       </View>
-      {/* Sin ubicación, la API ordena por fecha (RN1) */}
       {filtros.orden === 'cercanas' && !hayUbicacion ? (
         <Text style={estilos.aviso}>
           Para ordenar por cercanía, permití el acceso a tu ubicación. Mientras tanto se ordenan por fecha.
         </Text>
       ) : null}
-
       <Modal visible={eligiendoOrden} transparent animationType="fade" onRequestClose={() => setEligiendoOrden(false)}>
         <Pressable style={estilos.velo} accessibilityLabel="Cerrar" onPress={() => setEligiendoOrden(false)}>
           <View style={estilos.menu}>
@@ -140,7 +128,7 @@ export function FiltrosRapidos({
                 <Text style={[estilos.textoOpcion, orden === filtros.orden ? estilos.textoOpcionElegida : null]}>
                   {ETIQUETA_ORDEN[orden]}
                 </Text>
-                {orden === filtros.orden ? <Text style={estilos.textoOpcionElegida}>✓</Text> : null}
+                {orden === filtros.orden ? <MaterialCommunityIcons name="check" size={20} color={colores.primario} /> : null}
               </Pressable>
             ))}
           </View>
@@ -150,20 +138,45 @@ export function FiltrosRapidos({
   );
 }
 
-/** "Todo el país" sin elegir; un departamento por su nombre; varios, cuántos. */
-function etiquetaDeDepartamentos(elegidos: string[]): string {
-  if (elegidos.length === 0) return 'Todo el país';
-  if (elegidos.length === 1) return elegidos[0];
-  return `${elegidos.length} departamentos`;
+/** CU08 A1: el ícono y la etiqueta comparten un área táctil; la fila no se comprime al cargar resultados. */
+function DeporteCircular({ deporte, elegido, alPresionar }: { deporte: Deporte; elegido: boolean; alPresionar: () => void }) {
+  const color = elegido ? colores.sobrePrimario : colores.texto;
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={deporte.nombre}
+      accessibilityState={{ checked: elegido }}
+      onPress={alPresionar}
+      style={estilos.deporte}
+    >
+      <View style={[estilos.circulo, elegido ? estilos.circuloElegido : null]}>
+        <IconoDeporte clave={deporte.icono} tamano={28} color={color} />
+        {elegido ? (
+          <View style={estilos.marcaElegido}>
+            <MaterialCommunityIcons name="check" size={13} color={colores.sobrePrimario} />
+          </View>
+        ) : null}
+      </View>
+      <Text style={[estilos.nombreDeporte, elegido ? estilos.nombreDeporteElegido : null]}>{deporte.nombre}</Text>
+    </Pressable>
+  );
 }
 
-/** Campo de búsqueda por nombre o lugar. */
-export function CampoDeBusqueda({ texto, alCambiar }: { texto: string; alCambiar: (texto: string) => void }) {
+/** CU08: buscador con acceso permanente a todos los filtros y cantidad de grupos aplicados. */
+export function CampoDeBusqueda({
+  texto,
+  alCambiar,
+  alAbrirFiltros,
+  cantidadFiltros,
+}: {
+  texto: string;
+  alCambiar: (texto: string) => void;
+  alAbrirFiltros: () => void;
+  cantidadFiltros: number;
+}) {
   return (
     <View style={estilos.busqueda}>
-      <Text style={estilos.lupa} accessible={false}>
-        ⌕
-      </Text>
+      <MaterialCommunityIcons name="magnify" size={22} color={colores.textoSuave} />
       <TextInput
         style={estilos.entradaBusqueda}
         placeholder="Buscar por nombre o lugar"
@@ -175,10 +188,24 @@ export function CampoDeBusqueda({ texto, alCambiar }: { texto: string; alCambiar
         autoCorrect={false}
         clearButtonMode="while-editing"
       />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Más filtros. ${cantidadFiltros} grupos de filtros aplicados`}
+        onPress={alAbrirFiltros}
+        style={estilos.botonFiltros}
+      >
+        <MaterialCommunityIcons name="tune-variant" size={24} color={colores.texto} />
+        {cantidadFiltros > 0 ? (
+          <View style={estilos.insignia}>
+            <Text style={estilos.textoInsignia}>{cantidadFiltros}</Text>
+          </View>
+        ) : null}
+      </Pressable>
     </View>
   );
 }
 
+/** Selección múltiple reutilizada por la hoja de filtros. */
 export function Chip({
   texto,
   icono,
@@ -197,7 +224,6 @@ export function Chip({
       accessibilityRole={rol}
       accessibilityState={rol === 'checkbox' ? { checked: elegido } : undefined}
       onPress={alPresionar}
-      hitSlop={{ top: 4, bottom: 4 }}
       style={[estilos.chip, elegido ? estilos.chipElegido : null]}
     >
       {icono}
@@ -207,20 +233,77 @@ export function Chip({
 }
 
 const estilos = StyleSheet.create({
-  contenedor: { gap: 10, paddingBottom: 10 },
-  fila: { paddingHorizontal: 20, gap: 8 },
-  filaOrden: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 20 },
-  accionPrincipal: { flex: 1, alignItems: 'flex-start' },
-  textoSuave: { fontFamily: fuentes.texto, fontSize: 14, color: colores.textoSuave },
-  orden: { fontFamily: fuentes.texto, fontSize: 14, fontWeight: '700', color: colores.primario },
-  aviso: { paddingHorizontal: 20, fontFamily: fuentes.texto, fontSize: 13, color: colores.textoSuave, textAlign: 'right' },
+  contenedor: { flexShrink: 0, gap: 14, paddingBottom: 12 },
+  segmentos: {
+    flexDirection: 'row',
+    marginHorizontal: 20,
+    padding: 4,
+    borderRadius: 28,
+    backgroundColor: colores.superficieSutil,
+  },
+  segmento: {
+    flex: 1,
+    minHeight: 44,
+    paddingVertical: 8,
+    paddingHorizontal: 3,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 3,
+  },
+  segmentoElegido: { backgroundColor: colores.primario },
+  textoSegmento: { fontFamily: fuentes.texto, fontSize: 14, fontWeight: '600', color: colores.texto, textAlign: 'center' },
+  textoElegido: { color: colores.sobrePrimario, fontWeight: '700' },
+  scrollDeportes: { flexGrow: 0, flexShrink: 0 },
+  deportes: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 10, gap: 12, alignItems: 'flex-start' },
+  deporte: { width: 76, alignItems: 'center', gap: 8 },
+  circulo: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    borderWidth: 1,
+    borderColor: colores.borde,
+    backgroundColor: colores.superficie,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  circuloElegido: { backgroundColor: colores.primario, borderColor: colores.primario },
+  marcaElegido: {
+    position: 'absolute',
+    right: -2,
+    top: -2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colores.primario,
+    borderWidth: 2,
+    borderColor: colores.fondo,
+  },
+  nombreDeporte: { fontFamily: fuentes.texto, fontSize: 13, color: colores.texto, textAlign: 'center' },
+  nombreDeporteElegido: { fontWeight: '700', color: colores.primarioOscuro },
+  filaOrden: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 20,
+  },
+  selectorOrden: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 },
+  orden: { fontFamily: fuentes.texto, fontSize: 14, fontWeight: '700', color: colores.primario, flexShrink: 1 },
+  aviso: { paddingHorizontal: 20, fontFamily: fuentes.texto, fontSize: 13, color: colores.textoSuave },
   chip: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 18,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: colores.borde,
     backgroundColor: colores.superficie,
@@ -229,21 +312,45 @@ const estilos = StyleSheet.create({
   textoChip: { fontFamily: fuentes.texto, fontSize: 15, color: colores.texto },
   textoChipElegido: { color: colores.primarioOscuro, fontWeight: '700' },
   busqueda: {
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     marginHorizontal: 20,
-    marginBottom: 12,
-    paddingHorizontal: 14,
-    height: 46,
-    borderRadius: 23,
+    marginBottom: 14,
+    paddingLeft: 14,
+    paddingRight: 5,
+    minHeight: 54,
+    borderRadius: 27,
     borderWidth: 1,
     borderColor: colores.borde,
     backgroundColor: colores.superficie,
   },
-  lupa: { fontSize: 20, color: colores.textoSuave },
-  entradaBusqueda: { flex: 1, fontFamily: fuentes.texto, fontSize: 15, color: colores.texto, paddingVertical: 0 },
-  velo: { flex: 1, backgroundColor: colores.velo, justifyContent: 'center', padding: 32 },
+  entradaBusqueda: { flex: 1, minWidth: 0, fontFamily: fuentes.texto, fontSize: 15, color: colores.texto, paddingVertical: 12 },
+  botonFiltros: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colores.superficieSutil,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  insignia: {
+    position: 'absolute',
+    top: -3,
+    right: -2,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 3,
+    borderRadius: 10,
+    backgroundColor: colores.primario,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colores.superficie,
+  },
+  textoInsignia: { fontFamily: fuentes.texto, fontSize: 10, fontWeight: '700', color: colores.sobrePrimario },
+  velo: { flex: 1, backgroundColor: colores.velo, justifyContent: 'center', padding: 24 },
   menu: { borderRadius: 18, backgroundColor: colores.superficie, paddingVertical: 8 },
   tituloMenu: {
     paddingHorizontal: 20,
@@ -253,13 +360,7 @@ const estilos = StyleSheet.create({
     fontWeight: '700',
     color: colores.textoSuave,
   },
-  opcion: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    minHeight: 48,
-    paddingHorizontal: 20,
-  },
+  opcion: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48, paddingHorizontal: 20 },
   textoOpcion: { fontFamily: fuentes.texto, fontSize: 16, color: colores.texto },
-  textoOpcionElegida: { fontFamily: fuentes.texto, fontSize: 16, fontWeight: '700', color: colores.primario },
+  textoOpcionElegida: { fontWeight: '700', color: colores.primario },
 });
