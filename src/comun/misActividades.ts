@@ -1,15 +1,21 @@
-import type { ActividadPropia, ResultadoDeMisActividades } from '../api/tipos';
+import type { ActividadPropia, EstadoVigente, ResultadoDeMisActividades } from '../api/tipos';
 
 export const MENSAJE_FALLA_MIS_ACTIVIDADES = 'No pudimos cargar tus actividades. Probá de nuevo.';
-export const MENSAJE_SIN_MIS_ACTIVIDADES = 'Todavía no participás en ninguna actividad programada o iniciada.';
+export const MENSAJE_SIN_PROXIMAS = 'Todavía no te uniste a ninguna actividad programada.';
+export const MENSAJE_SIN_INICIADAS = 'Todavía no participás en ninguna actividad iniciada.';
 
 function esFecha(valor: unknown): valor is string {
   return typeof valor === 'string' && !Number.isNaN(Date.parse(valor));
 }
 
-function esActividadPropia(valor: unknown): valor is ActividadPropia {
+function esEntero(valor: unknown): valor is number {
+  return typeof valor === 'number' && Number.isInteger(valor);
+}
+
+function esActividadPropia(valor: unknown, estado?: EstadoVigente): valor is ActividadPropia {
   const actividad = valor as Partial<ActividadPropia> | null;
   if (!actividad || !['programada', 'iniciada'].includes(actividad.estado ?? '')) return false;
+  if (estado && actividad.estado !== estado) return false;
   const plazoValido =
     actividad.estado === 'iniciada' ? esFecha(actividad.fechaLimiteGastos) : actividad.fechaLimiteGastos === null;
   return (
@@ -20,17 +26,27 @@ function esActividadPropia(valor: unknown): valor is ActividadPropia {
     esFecha(actividad.fechaHoraInicio) &&
     plazoValido &&
     typeof actividad.departamento === 'string' &&
-    typeof actividad.esOrganizador === 'boolean'
+    typeof actividad.esOrganizador === 'boolean' &&
+    esEntero(actividad.cupoMaximo) &&
+    esEntero(actividad.cuposOcupados) &&
+    esEntero(actividad.cuposLibres)
   );
 }
 
-/** CU14 ER1: una respuesta incompleta no se interpreta como lista vacía ni reemplaza páginas confirmadas. */
-export function esResultadoDeMisActividades(valor: unknown, pagina: number): valor is ResultadoDeMisActividades {
+/**
+ * CU14 ER1: una respuesta incompleta no se interpreta como lista vacía ni reemplaza páginas confirmadas.
+ * Con estado, además rechaza actividades de otro estado (cada sección pide uno solo).
+ */
+export function esResultadoDeMisActividades(
+  valor: unknown,
+  pagina: number,
+  estado?: EstadoVigente,
+): valor is ResultadoDeMisActividades {
   const resultado = valor as Partial<ResultadoDeMisActividades> | null;
   return (
     Array.isArray(resultado?.actividades) &&
     resultado.actividades.length <= 10 &&
-    resultado.actividades.every(esActividadPropia) &&
+    resultado.actividades.every((actividad) => esActividadPropia(actividad, estado)) &&
     new Set(resultado.actividades.map((actividad) => actividad.id)).size === resultado.actividades.length &&
     resultado.pagina === pagina &&
     typeof resultado.hayMas === 'boolean'
