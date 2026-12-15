@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { obtenerMisActividades } from '../api/misActividades';
-import type { ActividadPropia } from '../api/tipos';
+import type { ActividadPropia, EstadoVigente } from '../api/tipos';
 import { MENSAJE_FALLA_MIS_ACTIVIDADES, unirMisActividades } from './misActividades';
 
-/** CU14: consulta paginada, reintentos y actualización sin perder resultados por una falla. */
-export function useMisActividades(cargarAlMontar = true) {
+/** CU14: una sección de "Mis actividades" (un estado), paginada, con reintentos y sin perder resultados por una falla. */
+export function useMisActividades(estado: EstadoVigente, cargarAlMontar = true) {
   const [actividades, setActividades] = useState<ActividadPropia[]>([]);
   const [consulta, setConsulta] = useState({ pagina: 1, intento: cargarAlMontar ? 0 : -1 });
   const [paginaCargada, setPaginaCargada] = useState(0);
@@ -17,7 +17,7 @@ export function useMisActividades(cargarAlMontar = true) {
     let vigente = true;
     setCargando(true);
     setError(null);
-    obtenerMisActividades(consulta.pagina)
+    obtenerMisActividades(consulta.pagina, estado)
       .then((resultado) => {
         if (!vigente) return;
         setActividades((anteriores) =>
@@ -35,7 +35,7 @@ export function useMisActividades(cargarAlMontar = true) {
     return () => {
       vigente = false;
     };
-  }, [consulta]);
+  }, [consulta, estado]);
 
   const actualizar = useCallback(() => {
     setCargando(true);

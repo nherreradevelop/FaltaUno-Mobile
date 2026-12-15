@@ -3,14 +3,12 @@ import { router } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ActividadEncontrada } from '../api/tipos';
-import { formatearCuposLibres, formatearFechaHoraCorta, formatearValoracionCorta, textoDeCuantosFaltan } from '../comun/formato';
+import { formatearCuposLibres, formatearFechaHoraCorta, formatearValoracionCorta } from '../comun/formato';
 import { ETIQUETA_NIVEL } from '../comun/mensajesExplorar';
 import { colores, fuentes } from '../comun/tema';
 import { Avatar } from './Avatar';
+import { EtiquetaFaltan, LugaresDeActividad } from './CuposDeActividad';
 import { IconoDeporte } from './IconoDeporte';
-
-/** Desde cuántos lugares libres el "Faltan" se pinta fuerte (1 o 2, como en el detalle). */
-const LUGARES_PARA_URGENCIA = 2;
 
 /**
  * CU08: una actividad de la búsqueda (mockup M02, con mis recomendaciones).
@@ -19,8 +17,6 @@ const LUGARES_PARA_URGENCIA = 2;
  */
 export const TarjetaActividad = memo(function TarjetaActividad({ actividad }: { actividad: ActividadEncontrada }) {
   const { cuposLibres, cupoMaximo, cuposOcupados } = actividad;
-  const ocupados = cuposOcupados;
-  const urgente = cuposLibres > 0 && cuposLibres <= LUGARES_PARA_URGENCIA;
 
   return (
     <Pressable
@@ -34,9 +30,7 @@ export const TarjetaActividad = memo(function TarjetaActividad({ actividad }: { 
           <IconoDeporte clave={actividad.deporte.icono} tamano={18} />
           <Text style={estilos.textoDeporte}>{actividad.deporte.nombre}</Text>
         </View>
-        {cuposLibres > 0 ? (
-          <Text style={[estilos.faltan, urgente ? estilos.faltanUrgente : null]}>{textoDeCuantosFaltan(cuposLibres)}</Text>
-        ) : null}
+        <EtiquetaFaltan cuposLibres={cuposLibres} />
       </View>
 
       <Text style={estilos.nombre}>{actividad.nombre}</Text>
@@ -62,16 +56,7 @@ export const TarjetaActividad = memo(function TarjetaActividad({ actividad }: { 
         ) : null}
       </View>
 
-      <View style={estilos.lugares} accessibilityLabel={`${ocupados} de ${cupoMaximo} lugares ocupados`}>
-        <View style={estilos.puntos} accessible={false} importantForAccessibility="no-hide-descendants">
-          {Array.from({ length: cupoMaximo }, (_, indice) => (
-            <View key={indice} style={indice < ocupados ? estilos.punto : [estilos.punto, estilos.puntoLibre]} />
-          ))}
-        </View>
-        <Text style={estilos.textoSuave}>
-          {ocupados} de {cupoMaximo} van
-        </Text>
-      </View>
+      <LugaresDeActividad cupoMaximo={cupoMaximo} cuposOcupados={cuposOcupados} />
 
       <View style={estilos.pie}>
         {actividad.organizador ? (
@@ -114,18 +99,6 @@ const estilos = StyleSheet.create({
     backgroundColor: colores.primarioClaro,
   },
   textoDeporte: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.primarioOscuro },
-  faltan: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    overflow: 'hidden',
-    backgroundColor: colores.acentoSuave,
-    color: colores.acentoTexto,
-    fontFamily: fuentes.texto,
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  faltanUrgente: { backgroundColor: colores.acento, color: colores.sobreAcento },
   nombre: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 22, color: colores.texto },
   lugar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
   textoSuave: { fontFamily: fuentes.texto, fontSize: 15, color: colores.textoSuave },
@@ -153,10 +126,6 @@ const estilos = StyleSheet.create({
     fontWeight: '600',
     fontSize: 14,
   },
-  lugares: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
-  puntos: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  punto: { width: 14, height: 14, borderRadius: 7, backgroundColor: colores.texto },
-  puntoLibre: { borderWidth: 2, borderStyle: 'dashed', borderColor: colores.acento, backgroundColor: 'transparent' },
   pie: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -2,10 +2,9 @@ import { router, useFocusEffect, useNavigation, useScrollToTop } from 'expo-rout
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, SectionList, StyleSheet, Text, View } from 'react-native';
 import type { FiltrosDeBusqueda, UbicacionDelUsuario } from '../api/tipos';
-import { FILTROS_INICIALES } from '../comun/filtrosDeSesion';
 import { MENSAJE_SIN_ACTIVIDADES } from '../comun/mensajesExplorar';
 import { colores, fuentes } from '../comun/tema';
-import { terminoLaPrimeraCarga, useActividadesPorGrupo } from '../comun/useActividadesPorGrupo';
+import { useActividadesPorGrupo } from '../comun/useActividadesPorGrupo';
 import { Boton } from './Boton';
 import { BannerActividadesHoy } from './BannerActividadesHoy';
 import { EsqueletoDeActividades } from './EsqueletoDeActividades';
@@ -49,9 +48,8 @@ function useActualizacionAlVolver(): number {
 }
 
 /**
- * Dashboard con paginación independiente por sección y una sola lista virtualizada.
- * Hasta que respondan las dos secciones propias se muestra un esqueleto, así no aparecen después
- * y empujan hacia abajo la lista que el usuario ya estaba mirando.
+ * CU08: Explorar muestra solo actividades para descubrir, en una lista virtualizada. Las que organizás o a las que
+ * te uniste no aparecen acá (el grupo "otras" las excluye): están en Mis actividades, en "Próximas actividades".
  */
 export function ResultadosDeBusqueda({ filtros, ubicacion }: PropsResultados) {
   const lista = useRef<SectionList>(null);
@@ -60,24 +58,8 @@ export function ResultadosDeBusqueda({ filtros, ubicacion }: PropsResultados) {
   const subirAlInicio = useRef({ scrollToTop: () => lista.current?.getScrollResponder()?.scrollTo({ y: 0, animated: true }) });
   useScrollToTop(subirAlInicio);
   const actualizacion = useActualizacionAlVolver();
-  const unido = useActividadesPorGrupo('unido', FILTROS_INICIALES, ubicacion, actualizacion);
   const otras = useActividadesPorGrupo('otras', filtros, ubicacion, actualizacion);
-  const propiasListas = terminoLaPrimeraCarga(unido);
-  if (!propiasListas) {
-    return (
-      <View style={estilos.esqueleto}>
-        <EsqueletoDeActividades cantidad={3} />
-      </View>
-    );
-  }
-
-  const todasLasSecciones = [
-    {
-      key: 'unido',
-      titulo: 'Actividades a las que te uniste',
-      data: unido.actividades,
-      resultado: unido,
-    },
+  const secciones = [
     {
       key: 'otras',
       titulo: 'Actividades que podrían interesarte',
@@ -85,10 +67,6 @@ export function ResultadosDeBusqueda({ filtros, ubicacion }: PropsResultados) {
       resultado: otras,
     },
   ];
-  // Las secciones propias solo se muestran si tienen actividades (o un error para reintentar)
-  const secciones = todasLasSecciones.filter(
-    (seccion) => seccion.key === 'otras' || seccion.data.length > 0 || seccion.resultado.error !== null,
-  );
 
   return (
     <SectionList
@@ -139,7 +117,6 @@ export function ResultadosDeBusqueda({ filtros, ubicacion }: PropsResultados) {
 
 const estilos = StyleSheet.create({
   contenido: { paddingHorizontal: 20, paddingBottom: 32 },
-  esqueleto: { paddingHorizontal: 20, paddingTop: 16 },
   titulo: {
     fontFamily: fuentes.titulos,
     fontWeight: '700',
