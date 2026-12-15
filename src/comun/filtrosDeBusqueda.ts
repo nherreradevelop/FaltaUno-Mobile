@@ -103,9 +103,10 @@ export function aFiltrosEnEdicion(filtros: FiltrosDeBusqueda): FiltrosEnEdicion 
   };
 }
 
-/** Cuántos filtros hay elegidos dentro de "Más filtros" (nivel, franja, fechas a medida, departamento y cantidad). */
+/** Cuántos grupos de filtros hay elegidos en el panel, incluidos los deportes. */
 export function cantidadEnMasFiltros(filtros: FiltrosEnEdicion): number {
   const aplicados = [
+    filtros.deportes.length > 0,
     filtros.departamentos.length > 0,
     filtros.niveles.length > 0,
     filtros.franjas.length > 0,

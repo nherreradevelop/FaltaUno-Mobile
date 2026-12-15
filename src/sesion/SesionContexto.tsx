@@ -4,6 +4,7 @@ import { ErrorApi } from '../api/cliente';
 import type { RespuestaLogin } from '../api/tipos';
 import { obtenerUsuarioActual } from '../api/usuarios';
 import { almacenSesion, type Sesion } from './almacenSesion';
+import { desvincularPushAndroid } from '../notificaciones/pushAndroid';
 
 interface ValorSesion {
   sesion: Sesion | null;
@@ -48,6 +49,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   }, []);
 
   const cerrarSesion = useCallback(async () => {
+    await desvincularPushAndroid();
     const confirmadoEnServidor = await invalidarEnServidor();
     // Pendiente: CU07 – cerrar la conexión en tiempo real de la mensajería (FP paso 7), cuando exista
     await almacenSesion.cerrarPorElUsuario(confirmadoEnServidor);

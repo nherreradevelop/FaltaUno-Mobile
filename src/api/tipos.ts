@@ -252,3 +252,15 @@ export interface ResultadoDeIniciadas {
   pagina: number;
   hayMas: boolean;
 }
+
+/** CU14 FP: programadas e iniciadas propias; plazo de gastos únicamente para iniciadas. */
+export interface ActividadPropia extends Omit<ActividadIniciada, 'estado' | 'fechaLimiteGastos'> {
+  estado: 'programada' | 'iniciada';
+  fechaLimiteGastos: string | null;
+}
+
+export interface ResultadoDeMisActividades {
+  actividades: ActividadPropia[];
+  pagina: number;
+  hayMas: boolean;
+}

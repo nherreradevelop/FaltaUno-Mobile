@@ -3,14 +3,14 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Boton } from '../../../../src/componentes/Boton';
 import { EsqueletoDeActividades } from '../../../../src/componentes/EsqueletoDeActividades';
-import { MENSAJE_SIN_INICIADAS } from '../../../../src/comun/actividadesIniciadas';
+import { MENSAJE_SIN_MIS_ACTIVIDADES } from '../../../../src/comun/misActividades';
 import { esHoyEnUruguay, formatearFechaHoraCorta } from '../../../../src/comun/formato';
 import { colores, fuentes } from '../../../../src/comun/tema';
-import { useActividadesIniciadas } from '../../../../src/comun/useActividadesIniciadas';
+import { useMisActividades } from '../../../../src/comun/useMisActividades';
 
-/** CU42: revalida al volver a la pestaña; FlatList conserva la posición y virtualiza las tarjetas. */
+/** CU14 FP: programadas e iniciadas propias, paginadas y revalidadas al volver a la pestaña. */
 export default function PantallaMisActividades() {
-  const lista = useActividadesIniciadas(false);
+  const lista = useMisActividades(false);
   useFocusEffect(lista.actualizar);
   return (
     <SafeAreaView style={estilos.pantalla} edges={['top', 'left', 'right']}>
@@ -18,7 +18,7 @@ export default function PantallaMisActividades() {
         <Text style={estilos.titulo} accessibilityRole="header">
           Mis actividades
         </Text>
-        <Text style={estilos.subtitulo}>Actividades iniciadas en las que participás.</Text>
+        <Text style={estilos.subtitulo}>Actividades programadas e iniciadas en las que participás.</Text>
       </View>
       <FlatList
         data={lista.actividades}
@@ -27,7 +27,7 @@ export default function PantallaMisActividades() {
         ListHeaderComponent={
           <View style={estilos.cabeceraLista}>
             <Text style={estilos.seccion} accessibilityRole="header">
-              Actividades iniciadas
+              Tus próximas actividades y las que ya empezaron
             </Text>
             <Boton texto="Actualizar" variante="secundario" cargando={lista.cargando} alPresionar={lista.actualizar} />
           </View>
@@ -35,7 +35,7 @@ export default function PantallaMisActividades() {
         ListEmptyComponent={
           !lista.cargando && !lista.error ? (
             <View style={estilos.tarjeta}>
-              <Text style={estilos.texto}>{MENSAJE_SIN_INICIADAS}</Text>
+              <Text style={estilos.texto}>{MENSAJE_SIN_MIS_ACTIVIDADES}</Text>
               <Boton texto="Explorar actividades" alPresionar={() => router.navigate('/')} />
             </View>
           ) : undefined
@@ -43,7 +43,7 @@ export default function PantallaMisActividades() {
         renderItem={({ item: actividad }) => (
           <View style={estilos.tarjeta}>
             <View style={estilos.etiquetas}>
-              <Text style={estilos.etiqueta}>Iniciada</Text>
+              <Text style={estilos.etiqueta}>{actividad.estado === 'programada' ? 'Programada' : 'Iniciada'}</Text>
               {esHoyEnUruguay(actividad.fechaHoraInicio) && <Text style={[estilos.etiqueta, estilos.hoy]}>es hoy!</Text>}
               {actividad.esOrganizador && <Text style={estilos.etiqueta}>Organizada por vos</Text>}
             </View>
@@ -54,9 +54,11 @@ export default function PantallaMisActividades() {
               {actividad.deporte.nombre} · {actividad.departamento}
             </Text>
             <Text style={estilos.texto}>Inicio: {formatearFechaHoraCorta(actividad.fechaHoraInicio)}</Text>
-            <Text style={estilos.texto}>
-              Fecha límite para gastos y pagos: {formatearFechaHoraCorta(actividad.fechaLimiteGastos)}
-            </Text>
+            {actividad.fechaLimiteGastos ? (
+              <Text style={estilos.texto}>
+                Fecha límite para gastos y pagos: {formatearFechaHoraCorta(actividad.fechaLimiteGastos)}
+              </Text>
+            ) : null}
             <Boton texto="Ver detalle" variante="secundario" alPresionar={() => router.push(`/actividades/${actividad.id}`)} />
           </View>
         )}
@@ -75,7 +77,7 @@ export default function PantallaMisActividades() {
           </View>
         }
       />
-      {/* Pendiente: CU14 (programadas, historial, canceladas e invitaciones). */}
+      {/* Pendiente: CU14 A1–A3 (historial, canceladas e invitaciones). */}
     </SafeAreaView>
   );
 }

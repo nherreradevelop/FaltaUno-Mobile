@@ -29,6 +29,7 @@ const plugins: ExpoConfig['plugins'] = [
   'expo-router',
   'expo-secure-store',
   'expo-font',
+  ['expo-notifications', { defaultChannel: 'faltauno', enableRemoteNotifications: false }],
   '@react-native-community/datetimepicker',
   [
     'react-native-maps',
@@ -51,6 +52,7 @@ const plugins: ExpoConfig['plugins'] = [
   ['expo-build-properties', { android: { extraProguardRules: REGLAS_R8_ANDROID } }],
   // Ícono de Android en modo oscuro (Expo no lo configura): ver plugins/icono-nocturno.cjs
   './plugins/icono-nocturno.cjs',
+  './plugins/red-local-android.cjs',
 ];
 if (GOOGLE_IOS_CLIENT_ID) {
   plugins.push(['@react-native-google-signin/google-signin', { iosUrlScheme: esquemaUrlDeGoogleParaIos(GOOGLE_IOS_CLIENT_ID) }]);
@@ -77,6 +79,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'uy.faltauno.app',
+    googleServicesFile: './google-services.json',
     adaptiveIcon: {
       backgroundColor: '#FFF7ED',
       foregroundImage: './assets/android-icon-foreground.png',

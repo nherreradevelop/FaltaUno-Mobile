@@ -7,6 +7,7 @@ import fuenteFigtree from '../assets/fonts/Figtree.ttf';
 import { AnimacionDeInicio } from '../src/componentes/AnimacionDeInicio';
 import { ProveedorSesion, useSesion } from '../src/sesion/SesionContexto';
 import { useRetomarEnlaceTrasLogin } from '../src/sesion/enlacePendiente';
+import { usePushAndroid } from '../src/notificaciones/usePushAndroid';
 
 /**
  * Elige el grupo de pantallas según haya sesión o no. Cuando la sesión cambia (login, 401),
@@ -17,6 +18,7 @@ function PantallasSegunSesion() {
   useVolverAExplorarTrasLogin(sesion !== null, cargando);
   // CU09 A3: un enlace a una actividad abierto sin sesión se retoma después del login
   useRetomarEnlaceTrasLogin(sesion !== null, cargando);
+  usePushAndroid();
 
   if (cargando) {
     return null; // se sigue viendo la pantalla de carga nativa

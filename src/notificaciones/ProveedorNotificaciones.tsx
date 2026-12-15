@@ -7,6 +7,7 @@ import { conectarTiempoReal } from '../api/tiempoReal';
 import { Observable } from '../comun/observable';
 import { useSesion } from '../sesion/SesionContexto';
 import { EVENTOS_EN_VIVO, type AvisoDeNotificacionNueva } from './notificaciones';
+import { pushRecibidos } from './pushAndroid';
 
 interface ValorNotificaciones {
   /** Cantidad sin leer confirmada por la API (RN4, ER2). */
@@ -51,6 +52,7 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
     }
 
     refrescarNoLeidas();
+    const desuscribirPush = pushRecibidos.suscribir(refrescarNoLeidas);
     const socket = conectarTiempoReal(token);
     const desconectarFinanzas = conectarActualizacionesFinancieras(socket, usuarioId);
     const desconectarActividades = conectarActualizacionesDeActividades(socket, usuarioId);
@@ -72,6 +74,7 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
 
     return () => {
       vigente = false;
+      desuscribirPush();
       suscripcionAppState.remove();
       socket.io.off('reconnect', refrescarNoLeidas);
       desconectarFinanzas();

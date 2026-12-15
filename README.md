@@ -98,6 +98,12 @@ Los filtros se aplican solo a las recomendaciones. Al entrar por primera vez en 
 
 Las tarjetas muestran «Buscando traslado» y/o «Con locomoción» según lo declarado por el organizador. Tener vehículo no garantiza asientos disponibles. El formulario de creación muestra «Traslado» antes de «Recorrido» y usa «Participantes externos» en sus textos.
 
+## Mis actividades y filtros de Explorar
+
+“Mis actividades” muestra las actividades **programadas e iniciadas** en las que participás, como organizador o participante, ordenadas por fecha de inicio más próxima. Usa `GET /api/actividades/mias?pagina=1`, con páginas de diez, reintento y actualización al volver a la pestaña. Solo las iniciadas muestran la fecha límite de gastos y pagos. Historial, canceladas e invitaciones continúan pendientes (CU14 A1–A3).
+
+Explorar conserva los filtros de sesión y la selección múltiple de deportes. El buscador abre la hoja completa; Hoy, Mañana y Finde aplican rangos de fecha, y Fechas permite elegir otro rango. La fila de deportes tiene círculos con sus íconos, altura propia e indicador horizontal. No incluye un botón Todos: desmarcar los deportes deja la búsqueda sin ese filtro. Los deportes también aparecen como última opción de Más filtros; Restablecer limpia esa selección junto con los otros filtros del panel. El orden se elige junto a Crear actividad. La API debe incluir `cupoMaximo`, `cuposOcupados`, `cuposLibres` y `deporte.icono` para mostrar correctamente los lugares y el ícono de cada card.
+
 ## Calidad de código
 
 - **Prettier** da el formato (`.prettierrc`) y **ESLint** revisa el código (`eslint.config.mjs`).
@@ -118,3 +124,34 @@ GitHub Actions (`.github/workflows/ci.yml`) se ejecuta en cada pull request y pu
 ## Forma de trabajo
 
 La misma en los tres repositorios: ramas `develop` y `main`, cada tarea en una rama `feature/...` o `fix/...` que entra a `develop` por pull request revisado por otro integrante y con el CI en verde, y cada entrega etiquetada con su versión (`v0.1.0`, ...).
+
+## CU40: notificaciones Android con Firebase
+
+Los avisos existentes también llegan a la bandeja de Android mediante FCM nativo, incluida la app en segundo plano o cerrada normalmente. Al tocar un aviso se valida la cuenta, se abre su actividad/perfil y se confirma la lectura en la API. Socket.IO conserva lista y contador sin crear avisos locales duplicados.
+
+El proyecto Firebase es `faltauno-android`; la app registrada es `uy.faltauno.app`. `google-services.json` contiene la configuración pública Android y se usa desde `app.config.ts`. La clave privada de envío queda exclusivamente en el servidor, nunca en este repositorio ni en variables `EXPO_PUBLIC_*`. No se configuraron notificaciones remotas iOS.
+
+Requiere un build nativo (development build o APK release), permiso de notificaciones y una API con FCM configurado. Expo Go no sirve para validar esta integración. El emulador local usa `EXPO_PUBLIC_URL_API=http://10.0.2.2:3000`. Para un teléfono físico, usar una URL de la API accesible desde el celular.
+
+`usePushAndroid` gestiona registro/renovación del token y toques; `pushAndroid` configura el canal y la desvinculación; `datosPush` valida destinos. El cierre de sesión elimina el registro, descarta avisos y desregistra el token nativo. Si el permiso se deniega, la app conserva su funcionamiento y la campana.
+
+Pruebas: `pushAndroid.test.mjs` valida destinos y cuenta; `pushAndroid.ciclo.test.mjs` cubre permiso denegado, registro, renovación, cierre y cancelación de registros anteriores con adaptadores simulados. Suite final: 151 pruebas aprobadas (incluye diez casos de configuración del APK local). Se verificaron tres envíos FCM reales en Android API 37 (abierta, segundo plano y proceso cerrado), apertura en frío, lectura, cierre y cambio de cuenta. La sesión de prueba original quedó restaurada.
+
+## APK interno para el celular con Docker local
+
+El APK release incluye JavaScript y funciona sin Metro. El celular y la PC deben estar en la misma red y la API Docker debe seguir activa. La dirección `10.0.2.2` sirve para el emulador; para el celular se usa la IPv4 privada de la PC.
+
+Para generar esta variante interna, definir las dos variables **solo para la compilación** (ajustar la IP al equipo):
+
+```powershell
+$env:EXPO_PUBLIC_URL_API = 'http://192.168.1.9:3000'
+$env:FALTAUNO_ANDROID_RED_LOCAL = '1'
+npx expo prebuild --platform android --no-install
+npx expo run:android --variant release
+```
+
+El plugin `red-local-android.cjs` permite HTTP únicamente a esa IP privada; el resto de los destinos conserva HTTPS. Sin la opción explícita, elimina su excepción de red local. El proyecto Firebase y el permiso Android siguen siendo los mismos. Los tests `redLocalAndroid.test.cjs` verifican las direcciones permitidas y rechazadas.
+
+Esta variante usa la firma local de pruebas del proyecto y se distribuye como APK interno. La firma definitiva y la publicación en Google Play quedan fuera de esta entrega. Si cambia la IP de la PC, hay que generar otro APK con la dirección nueva.
+
+Referencias: [build release local con Expo](https://docs.expo.dev/guides/local-app-production/) y [configuración de seguridad de red de Android](https://developer.android.com/privacy-and-security/security-config).
