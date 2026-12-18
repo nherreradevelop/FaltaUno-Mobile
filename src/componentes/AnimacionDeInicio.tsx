@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Path, Text as TextoSvg } from 'react-native-svg';
 import { colores, fuentes } from '../comun/tema';
 import { IconoFaltaUno } from './LogoFaltaUno';
 
@@ -124,15 +125,51 @@ function ElLogoElegido() {
   );
 }
 
-/** Idea 5: "falta" y una tabla de surf con el 1. */
+/** Idea 5: "falta" y una tabla de surf (shortboard con pita) con el 1. */
 function LaTablaNumeroUno() {
   return (
     <View style={estilos.fila}>
       <Text style={estilos.palabra}>falta</Text>
       <View style={estilos.tabla}>
-        <Text style={estilos.numeroDeLaTabla}>1</Text>
+        <TablaDeSurf />
       </View>
     </View>
+  );
+}
+
+/**
+ * Shortboard visto desde arriba: punta fina, cola redondeada, línea central (alma), brillo en la punta y la pita
+ * colgando de la cola. Coordenadas en un lienzo de 52 × 136; se dibuja derecha y la inclinación la da el contenedor.
+ */
+function TablaDeSurf() {
+  return (
+    <Svg width={ANCHO_TABLA} height={ALTO_TABLA} viewBox="0 0 52 136">
+      <Path
+        d="M26 0 C40 22 47 52 45 84 C44 106 37 122 30 128 L22 128 C15 122 8 106 7 84 C5 52 12 22 26 0 Z"
+        fill={colores.acento}
+      />
+      <Path
+        d="M26 124 C26 130 22 134 14 134 C6 134 2 130 2 124"
+        stroke={colores.crema}
+        strokeWidth={2}
+        fill="none"
+        opacity={0.7}
+      />
+      <Path d="M26 6 L26 124" stroke={COLOR_ALMA_DE_LA_TABLA} strokeWidth={1.6} />
+      <Path d="M14 34 C20 30 32 30 38 34" stroke={colores.crema} strokeWidth={2} fill="none" opacity={0.55} />
+      <Circle cx={26} cy={122} r={2.4} fill={colores.crema} />
+      <TextoSvg
+        x={26}
+        y={84}
+        textAnchor="middle"
+        fontFamily={fuentes.titulos}
+        fontWeight="800"
+        fontSize={30}
+        fill={colores.noche}
+      >
+        1
+      </TextoSvg>
+    </Svg>
   );
 }
 
@@ -166,6 +203,13 @@ function LaTarjetaDeFalta() {
   );
 }
 
+// Tamaño de la tabla de surf en pantalla (mantiene la proporción del lienzo de 52 × 136)
+const ALTO_TABLA = 122;
+const ANCHO_TABLA = (ALTO_TABLA * 52) / 136;
+// Naranja oscuro fijo para la línea central: la animación se ve igual en modo claro y oscuro (en el tema oscuro
+// acentoOscuro es más claro y la línea casi no se distinguiría sobre la tabla)
+const COLOR_ALMA_DE_LA_TABLA = '#C2410C';
+
 // Triángulos con el truco de los bordes: un View sin tamaño con borde inferior de color y laterales transparentes
 const ALTO_CERRO_GRANDE = 84;
 const ALTO_CERRO_CHICO = 60;
@@ -181,16 +225,7 @@ const estilos = StyleSheet.create({
   columna: { alignItems: 'center', gap: 14 },
   palabra: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 54, letterSpacing: -1, color: colores.crema },
   nombre: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 40, letterSpacing: -0.5, color: colores.crema },
-  tabla: {
-    width: 46,
-    height: 112,
-    borderRadius: 23,
-    backgroundColor: colores.acento,
-    alignItems: 'center',
-    justifyContent: 'center',
-    transform: [{ rotate: '14deg' }],
-  },
-  numeroDeLaTabla: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 28, color: colores.noche },
+  tabla: { transform: [{ rotate: '14deg' }] },
   tarjeta: {
     width: 50,
     height: 66,

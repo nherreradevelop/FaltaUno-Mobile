@@ -14,24 +14,24 @@ export const ETIQUETA_ORDEN: Record<OrdenDeBusqueda, string> = {
 };
 const ORDENES: OrdenDeBusqueda[] = ['recomendadas', 'proximas', 'cercanas'];
 
+/**
+ * Tope de agrandado de letra del encabezado de Explorar. Con la letra del sistema al máximo, el encabezado ocupaba
+ * dos tercios de la pantalla; así queda en un tercio como mucho y la lista de actividades conserva el resto.
+ */
+export const ESCALA_MAXIMA_ENCABEZADO = 1.2;
+// Amplía el área táctil de los controles compactos hasta los 44 px recomendados
+const AREA_TACTIL_EXTRA = { top: 4, bottom: 4, left: 2, right: 2 };
+
 interface PropsFiltrosRapidos {
   filtros: FiltrosEnEdicion;
   deportes: Deporte[] | null;
   hayUbicacion: boolean;
   alCambiar: (filtros: FiltrosEnEdicion) => void;
   alAbrirMasFiltros: () => void;
-  accionPrincipal?: ReactNode;
 }
 
-/** CU08 A1/A2: fechas segmentadas y deportes en círculos; conserva selección múltiple y aplicación inmediata. */
-export function FiltrosRapidos({
-  filtros,
-  deportes,
-  hayUbicacion,
-  alCambiar,
-  alAbrirMasFiltros,
-  accionPrincipal,
-}: PropsFiltrosRapidos) {
+/** CU08 A1/A2: fechas segmentadas y deportes en una fila deslizable; conserva selección múltiple y aplicación inmediata. */
+export function FiltrosRapidos({ filtros, deportes, hayUbicacion, alCambiar, alAbrirMasFiltros }: PropsFiltrosRapidos) {
   const [eligiendoOrden, setEligiendoOrden] = useState(false);
   const atajoElegido = atajoDelRango({ desde: filtros.desde, hasta: filtros.hasta });
   const fechasPersonalizadas = atajoElegido === null && (filtros.desde !== '' || filtros.hasta !== '');
@@ -55,9 +55,14 @@ export function FiltrosRapidos({
             accessibilityLabel={ETIQUETA_ATAJO[atajo]}
             accessibilityState={{ checked: atajo === atajoElegido }}
             onPress={() => elegirAtajo(atajo)}
+            hitSlop={AREA_TACTIL_EXTRA}
             style={[estilos.segmento, atajo === atajoElegido ? estilos.segmentoElegido : null]}
           >
-            <Text style={[estilos.textoSegmento, atajo === atajoElegido ? estilos.textoElegido : null]}>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={ESCALA_MAXIMA_ENCABEZADO}
+              style={[estilos.textoSegmento, atajo === atajoElegido ? estilos.textoElegido : null]}
+            >
               {atajo === 'finde' ? 'Finde' : ETIQUETA_ATAJO[atajo]}
             </Text>
           </Pressable>
@@ -66,6 +71,7 @@ export function FiltrosRapidos({
           accessibilityRole="button"
           accessibilityLabel="Elegir fechas"
           onPress={alAbrirMasFiltros}
+          hitSlop={AREA_TACTIL_EXTRA}
           style={[estilos.segmento, fechasPersonalizadas ? estilos.segmentoElegido : null]}
         >
           <MaterialCommunityIcons
@@ -73,7 +79,13 @@ export function FiltrosRapidos({
             size={16}
             color={fechasPersonalizadas ? colores.sobrePrimario : colores.texto}
           />
-          <Text style={[estilos.textoSegmento, fechasPersonalizadas ? estilos.textoElegido : null]}>Fechas</Text>
+          <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={ESCALA_MAXIMA_ENCABEZADO}
+            style={[estilos.textoSegmento, fechasPersonalizadas ? estilos.textoElegido : null]}
+          >
+            Fechas
+          </Text>
         </Pressable>
       </View>
       {deportes ? (
@@ -87,7 +99,7 @@ export function FiltrosRapidos({
           accessibilityLabel="Deportes. Deslizá hacia los lados para ver todos."
         >
           {deportes.map((deporte) => (
-            <DeporteCircular
+            <DeporteEnFila
               key={deporte.id}
               deporte={deporte}
               elegido={filtros.deportes.includes(deporte.id)}
@@ -97,14 +109,16 @@ export function FiltrosRapidos({
         </ScrollView>
       ) : null}
       <View style={estilos.filaOrden}>
-        {accionPrincipal}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Ordenar por: ${ETIQUETA_ORDEN[filtros.orden]}. Cambiar`}
           onPress={() => setEligiendoOrden(true)}
+          hitSlop={AREA_TACTIL_EXTRA}
           style={estilos.selectorOrden}
         >
-          <Text style={estilos.orden}>{ETIQUETA_ORDEN[filtros.orden]}</Text>
+          <Text numberOfLines={1} maxFontSizeMultiplier={ESCALA_MAXIMA_ENCABEZADO} style={estilos.orden}>
+            {ETIQUETA_ORDEN[filtros.orden]}
+          </Text>
           <MaterialCommunityIcons name="chevron-down" size={20} color={colores.primario} />
         </Pressable>
       </View>
@@ -138,8 +152,11 @@ export function FiltrosRapidos({
   );
 }
 
-/** CU08 A1: el ícono y la etiqueta comparten un área táctil; la fila no se comprime al cargar resultados. */
-function DeporteCircular({ deporte, elegido, alPresionar }: { deporte: Deporte; elegido: boolean; alPresionar: () => void }) {
+/**
+ * CU08 A1: ícono y nombre en una píldora de un solo renglón (el nombre nunca se parte, por largo que sea).
+ * Elegido: fondo de color y tilde, así no depende solo del color.
+ */
+function DeporteEnFila({ deporte, elegido, alPresionar }: { deporte: Deporte; elegido: boolean; alPresionar: () => void }) {
   const color = elegido ? colores.sobrePrimario : colores.texto;
   return (
     <Pressable
@@ -147,17 +164,21 @@ function DeporteCircular({ deporte, elegido, alPresionar }: { deporte: Deporte; 
       accessibilityLabel={deporte.nombre}
       accessibilityState={{ checked: elegido }}
       onPress={alPresionar}
-      style={estilos.deporte}
+      hitSlop={AREA_TACTIL_EXTRA}
+      style={[estilos.deporte, elegido ? estilos.deporteElegido : null]}
     >
-      <View style={[estilos.circulo, elegido ? estilos.circuloElegido : null]}>
-        <IconoDeporte clave={deporte.icono} tamano={28} color={color} />
-        {elegido ? (
-          <View style={estilos.marcaElegido}>
-            <MaterialCommunityIcons name="check" size={13} color={colores.sobrePrimario} />
-          </View>
-        ) : null}
-      </View>
-      <Text style={[estilos.nombreDeporte, elegido ? estilos.nombreDeporteElegido : null]}>{deporte.nombre}</Text>
+      {elegido ? (
+        <MaterialCommunityIcons name="check" size={16} color={color} />
+      ) : (
+        <IconoDeporte clave={deporte.icono} tamano={18} color={color} />
+      )}
+      <Text
+        numberOfLines={1}
+        maxFontSizeMultiplier={ESCALA_MAXIMA_ENCABEZADO}
+        style={[estilos.nombreDeporte, elegido ? estilos.nombreDeporteElegido : null]}
+      >
+        {deporte.nombre}
+      </Text>
     </Pressable>
   );
 }
@@ -179,6 +200,7 @@ export function CampoDeBusqueda({
       <MaterialCommunityIcons name="magnify" size={22} color={colores.textoSuave} />
       <TextInput
         style={estilos.entradaBusqueda}
+        maxFontSizeMultiplier={ESCALA_MAXIMA_ENCABEZADO}
         placeholder="Buscar por nombre o lugar"
         placeholderTextColor={colores.textoSuave}
         accessibilityLabel="Buscar por nombre o lugar"
@@ -192,12 +214,15 @@ export function CampoDeBusqueda({
         accessibilityRole="button"
         accessibilityLabel={`Más filtros. ${cantidadFiltros} grupos de filtros aplicados`}
         onPress={alAbrirFiltros}
+        hitSlop={AREA_TACTIL_EXTRA}
         style={estilos.botonFiltros}
       >
-        <MaterialCommunityIcons name="tune-variant" size={24} color={colores.texto} />
+        <MaterialCommunityIcons name="tune-variant" size={20} color={colores.texto} />
         {cantidadFiltros > 0 ? (
           <View style={estilos.insignia}>
-            <Text style={estilos.textoInsignia}>{cantidadFiltros}</Text>
+            <Text maxFontSizeMultiplier={ESCALA_MAXIMA_ENCABEZADO} style={estilos.textoInsignia}>
+              {cantidadFiltros}
+            </Text>
           </View>
         ) : null}
       </Pressable>
@@ -233,67 +258,52 @@ export function Chip({
 }
 
 const estilos = StyleSheet.create({
-  contenedor: { flexShrink: 0, gap: 14, paddingBottom: 12 },
+  contenedor: { flexShrink: 0, gap: 8, paddingBottom: 4 },
   segmentos: {
     flexDirection: 'row',
     marginHorizontal: 20,
-    padding: 4,
-    borderRadius: 28,
+    padding: 3,
+    borderRadius: 22,
     backgroundColor: colores.superficieSutil,
   },
   segmento: {
     flex: 1,
-    minHeight: 44,
-    paddingVertical: 8,
-    paddingHorizontal: 3,
-    borderRadius: 24,
+    minHeight: 34,
+    paddingHorizontal: 4,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 3,
+    gap: 4,
   },
   segmentoElegido: { backgroundColor: colores.primario },
-  textoSegmento: { fontFamily: fuentes.texto, fontSize: 14, fontWeight: '600', color: colores.texto, textAlign: 'center' },
+  textoSegmento: {
+    flexShrink: 1,
+    fontFamily: fuentes.texto,
+    fontSize: 14,
+    fontWeight: '600',
+    color: colores.texto,
+    textAlign: 'center',
+  },
   textoElegido: { color: colores.sobrePrimario, fontWeight: '700' },
   scrollDeportes: { flexGrow: 0, flexShrink: 0 },
-  deportes: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 10, gap: 12, alignItems: 'flex-start' },
-  deporte: { width: 76, alignItems: 'center', gap: 8 },
-  circulo: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
+  deportes: { paddingHorizontal: 20, paddingVertical: 2, gap: 8, alignItems: 'center' },
+  deporte: {
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: colores.borde,
     backgroundColor: colores.superficie,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  circuloElegido: { backgroundColor: colores.primario, borderColor: colores.primario },
-  marcaElegido: {
-    position: 'absolute',
-    right: -2,
-    top: -2,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colores.primario,
-    borderWidth: 2,
-    borderColor: colores.fondo,
-  },
-  nombreDeporte: { fontFamily: fuentes.texto, fontSize: 13, color: colores.texto, textAlign: 'center' },
-  nombreDeporteElegido: { fontWeight: '700', color: colores.primarioOscuro },
-  filaOrden: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    paddingHorizontal: 20,
-  },
-  selectorOrden: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 },
+  deporteElegido: { backgroundColor: colores.primario, borderColor: colores.primario },
+  nombreDeporte: { fontFamily: fuentes.texto, fontSize: 14, fontWeight: '600', color: colores.texto },
+  nombreDeporteElegido: { fontWeight: '700', color: colores.sobrePrimario },
+  filaOrden: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 },
+  selectorOrden: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 },
   orden: { fontFamily: fuentes.texto, fontSize: 14, fontWeight: '700', color: colores.primario, flexShrink: 1 },
   aviso: { paddingHorizontal: 20, fontFamily: fuentes.texto, fontSize: 13, color: colores.textoSuave },
   chip: {
@@ -317,20 +327,20 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     marginHorizontal: 20,
-    marginBottom: 14,
+    marginBottom: 8,
     paddingLeft: 14,
-    paddingRight: 5,
-    minHeight: 54,
-    borderRadius: 27,
+    paddingRight: 4,
+    minHeight: 44,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: colores.borde,
     backgroundColor: colores.superficie,
   },
-  entradaBusqueda: { flex: 1, minWidth: 0, fontFamily: fuentes.texto, fontSize: 15, color: colores.texto, paddingVertical: 12 },
+  entradaBusqueda: { flex: 1, minWidth: 0, fontFamily: fuentes.texto, fontSize: 15, color: colores.texto, paddingVertical: 8 },
   botonFiltros: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: colores.superficieSutil,
     alignItems: 'center',
     justifyContent: 'center',
