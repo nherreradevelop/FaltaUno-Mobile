@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { listarDepartamentos } from '../../../../src/api/actividades';
 import { listarDeportes } from '../../../../src/api/deportes';
@@ -10,7 +10,7 @@ import { CampanaNotificaciones } from '../../../../src/componentes/CampanaNotifi
 import { EsqueletoDeActividades } from '../../../../src/componentes/EsqueletoDeActividades';
 import { PanelDeFiltros } from '../../../../src/componentes/PanelDeFiltros';
 import { ResultadosDeBusqueda } from '../../../../src/componentes/ResultadosDeBusqueda';
-import { CampoDeBusqueda, FiltrosRapidos } from '../../../../src/componentes/FiltrosRapidos';
+import { CampoDeBusqueda, ESCALA_MAXIMA_ENCABEZADO, FiltrosRapidos } from '../../../../src/componentes/FiltrosRapidos';
 import {
   aFiltrosDeBusqueda,
   aFiltrosEnEdicion,
@@ -102,7 +102,7 @@ function useTextoDeBusqueda(filtros: FiltrosEnEdicion, aplicar: (filtros: Filtro
 
 /**
  * M02 – CU08 Buscar actividades (Explorar). Es la pantalla principal con sesión; el avatar lleva a "Mi perfil" (CU04 FP paso 1)
- * y "+ Crear actividad" al alta (CU10).
+ * y "+ Crear" (en la barra del título) al alta (CU10).
  * Sin permiso de ubicación, se ordena solo por fecha (RN1).
  * También muestra el aviso con el que vuelve otra pantalla (CU09 E2: la actividad no está disponible).
  */
@@ -136,8 +136,28 @@ export default function PantallaExplorar() {
   return (
     <SafeAreaView style={estilos.pantalla} edges={['top', 'left', 'right']}>
       <View style={estilos.barra}>
-        <Text style={estilos.titulo}>Explorar actividades</Text>
+        <Text
+          style={estilos.titulo}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          maxFontSizeMultiplier={ESCALA_MAXIMA_ENCABEZADO}
+          accessibilityRole="header"
+        >
+          Explorar actividades
+        </Text>
         <View style={estilos.accionesBarra}>
+          {/* CU10 – Crear actividad: la acción principal, en la barra para que la lista tenga más lugar */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Crear actividad"
+            onPress={() => router.push('/actividades/crear')}
+            hitSlop={{ top: 4, bottom: 4 }}
+            style={({ pressed }) => [estilos.botonCrear, pressed ? estilos.botonCrearPresionado : null]}
+          >
+            <Text style={estilos.textoCrear} numberOfLines={1} maxFontSizeMultiplier={ESCALA_MAXIMA_ENCABEZADO}>
+              + Crear
+            </Text>
+          </Pressable>
           {/* CU40 – Notificaciones. "Mi perfil" está en la barra de navegación (CU39) */}
           <CampanaNotificaciones />
         </View>
@@ -156,10 +176,6 @@ export default function PantallaExplorar() {
           hayUbicacion={Boolean(ubicacion)}
           alCambiar={aplicarFiltros}
           alAbrirMasFiltros={() => setPanelVisible(true)}
-          accionPrincipal={
-            // CU10 – Crear actividad: la acción principal de la pantalla
-            <Boton texto="+ Crear actividad" alPresionar={() => router.push('/actividades/crear')} />
-          }
         />
       ) : (
         <Text style={estilos.cargando}>Cargando tus filtros…</Text>
@@ -211,11 +227,22 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
     paddingHorizontal: 20,
-    paddingVertical: 10,
+    paddingVertical: 6,
   },
   accionesBarra: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  titulo: { flex: 1, fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 26, color: colores.texto },
+  titulo: { flex: 1, fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 22, color: colores.texto },
+  botonCrear: {
+    minHeight: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colores.acento,
+  },
+  botonCrearPresionado: { backgroundColor: colores.acentoClaro },
+  textoCrear: { fontFamily: fuentes.texto, fontSize: 15, fontWeight: '700', color: colores.sobreAcento },
   cargando: { paddingHorizontal: 20, paddingBottom: 12, fontFamily: fuentes.texto, fontSize: 14, color: colores.textoSuave },
   esqueleto: { paddingHorizontal: 20, paddingTop: 16 },
   aviso: { marginHorizontal: 20, marginBottom: 12, backgroundColor: colores.errorFondo, borderRadius: 14, padding: 14, gap: 12 },

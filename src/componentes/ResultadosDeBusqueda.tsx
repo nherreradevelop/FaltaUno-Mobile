@@ -7,6 +7,7 @@ import { colores, fuentes } from '../comun/tema';
 import { useActividadesPorGrupo } from '../comun/useActividadesPorGrupo';
 import { Boton } from './Boton';
 import { BannerActividadesHoy } from './BannerActividadesHoy';
+import { ESCALA_MAXIMA_ENCABEZADO } from './FiltrosRapidos';
 import { EsqueletoDeActividades } from './EsqueletoDeActividades';
 import { TarjetaActividad } from './TarjetaActividad';
 
@@ -82,7 +83,15 @@ export function ResultadosDeBusqueda({ filtros, ubicacion }: PropsResultados) {
       contentContainerStyle={estilos.contenido}
       ListHeaderComponent={otras.hayIniciadasHoy ? <BannerActividadesHoy /> : undefined}
       renderSectionHeader={({ section }) => (
-        <Text accessibilityRole="header" style={estilos.titulo}>
+        // Un solo renglón: si no entra (letra grande del sistema, pantalla angosta), se achica en vez de partirse
+        <Text
+          accessibilityRole="header"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          maxFontSizeMultiplier={ESCALA_MAXIMA_ENCABEZADO}
+          style={estilos.titulo}
+        >
           {section.titulo}
         </Text>
       )}
@@ -120,10 +129,10 @@ const estilos = StyleSheet.create({
   titulo: {
     fontFamily: fuentes.titulos,
     fontWeight: '700',
-    fontSize: 22,
+    fontSize: 18,
     color: colores.texto,
-    paddingTop: 16,
-    paddingBottom: 12,
+    paddingTop: 10,
+    paddingBottom: 10,
   },
   item: { marginBottom: 12 },
   pie: { gap: 12, paddingBottom: 12 },
