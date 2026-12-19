@@ -20,6 +20,24 @@ npm-debug.log*
 Thumbs.db
 desktop.ini
 
-# Builds nativos de Expo
-mobile/android/
-mobile/ios/
+# Expo
+.expo/
+expo-env.d.ts
+web-build/
+/android
+/ios
+
+# Expo / React Native (de la plantilla de Expo)
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+.metro-health-check*
+*.tsbuildinfo
+
+# Archivos de Visual Studio (cachés, índices y estado de la ventana)
+.vs/

@@ -1,90 +1,49 @@
-# FaltaUno - servicios locales de desarrollo
-# Levantar:  docker compose up -d
-# Detener:   docker compose down        (los datos se conservan en los volúmenes)
-# Borrar todo, incluidos los datos:  docker compose down -v
-
-# Nombre del proyecto: separa estos contenedores y volúmenes de otras copias (por ejemplo, la demo)
-name: faltauno-dev
+# FaltaUno - Metro (servidor de desarrollo de Expo) en Docker.
+# Necesita la API levantada (repositorio FaltaUno-API) en el puerto 3000 de esta PC.
+#
+# 1. En un archivo .env de esta carpeta (además de las EXPO_PUBLIC_*), poner la IP de la PC en la red local:
+#      IP_DE_LA_PC=192.168.1.50        (en Windows: ipconfig → "Dirección IPv4" del Wi-Fi)
+#    El celular tiene que estar en la misma red Wi-Fi.
+# 2. docker compose up -d --build      y    docker compose watch   (recarga en caliente)
+# 3. Abrir el development build en el celular y elegir http://<IP_DE_LA_PC>:8081
+#    (o escanear el QR que aparece en: docker compose logs -f metro)
+#
+# El development build en sí se sigue compilando fuera de Docker con "npx expo run:android".
+name: faltauno-mobile
 
 services:
-  postgres:
-    image: postgres:17
-    container_name: faltauno-postgres
+  metro:
+    build:
+      context: .
+      target: desarrollo
+    image: faltauno-mobile:desarrollo
+    container_name: faltauno-metro
     restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
     environment:
-      POSTGRES_DB: faltauno
-      POSTGRES_USER: faltauno
-      POSTGRES_PASSWORD: faltauno_dev
+      # Expo anuncia esta dirección al celular; sin ella anunciaría la IP interna del contenedor.
+      # La app arma la URL de la API con esta misma IP y el puerto 3000 (src/api/cliente.ts).
+      REACT_NATIVE_PACKAGER_HOSTNAME: ${IP_DE_LA_PC:?Falta IP_DE_LA_PC en .env (IP de la PC en la red local)}
     ports:
-      - '5432:5432'
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-
-  mongo:
-    image: mongo:8
-    container_name: faltauno-mongo
-    restart: unless-stopped
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: faltauno
-      MONGO_INITDB_ROOT_PASSWORD: faltauno_dev
-    ports:
-      - '27017:27017'
-    volumes:
-      - mongo_data:/data/db
-
-  redis:
-    image: redis:7
-    container_name: faltauno-redis
-    restart: unless-stopped
-    ports:
-      - '6379:6379'
-    volumes:
-      - redis_data:/data
-
-  # Correos de desarrollo: todo lo que envía la API se ve en http://localhost:8025
-  mailpit:
-    image: axllent/mailpit:latest
-    container_name: faltauno-mailpit
-    restart: unless-stopped
-    ports:
-      - '1025:1025'
-      - '8025:8025'
-
-  # Visor de la base: http://localhost:5050 (contraseña de la base: faltauno_dev)
-  pgadmin:
-    image: dpage/pgadmin4:8.14
-    container_name: faltauno-pgadmin
-    restart: unless-stopped
-    environment:
-      PGADMIN_DEFAULT_EMAIL: admin@faltauno.uy
-      PGADMIN_DEFAULT_PASSWORD: faltauno_dev
-      PGADMIN_CONFIG_SERVER_MODE: 'False'
-      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
-    ports:
-      - '5050:80'
-    volumes:
-      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
-      - pgadmin_data:/var/lib/pgadmin
-    depends_on:
-      - postgres
-
-  n8n:
-    image: docker.n8n.io/n8nio/n8n:2.45.3 # versión fija: todo el equipo usa la misma
-    container_name: faltauno-n8n
-    restart: unless-stopped
-    environment:
-      GENERIC_TIMEZONE: America/Montevideo
-      TZ: America/Montevideo
-    ports:
-      - '5678:5678'
-    volumes:
-      - n8n_data:/home/node/.n8n
-      # Flujos exportados en JSON (npm run n8n:exportar / n8n:importar), versionados en Git
-      - ./n8n:/home/node/flujos
-
-volumes:
-  postgres_data:
-  mongo_data:
-  redis_data:
-  n8n_data:
-  pgadmin_data:
+      - '8081:8081'
+    # Terminal interactiva: "docker attach faltauno-metro" permite usar las teclas de Expo (r = recargar)
+    stdin_open: true
+    tty: true
+    develop:
+      watch:
+        - action: sync
+          path: ./app
+          target: /app/app
+        - action: sync
+          path: ./src
+          target: /app/src
+        - action: sync
+          path: ./assets
+          target: /app/assets
+        - action: sync+restart
+          path: ./app.config.ts
+          target: /app/app.config.ts
+        - action: rebuild
+          path: ./package-lock.json
