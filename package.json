@@ -17,7 +17,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --experimental-transform-types --test test/actualizacionesActividades.test.mjs test/actualizacionesFinancieras.test.mjs test/pagos.test.mjs test/gastos.test.mjs test/formularioActividad.test.mjs test/filtrosDeSesion.test.mjs test/formato.test.mjs test/detalleActividad.test.mjs test/notificaciones.test.mjs test/secciones.test.mjs test/valoraciones.test.mjs test/formularioUnirse.test.mjs test/puntosDePartida.test.mjs test/actividadesIniciadas.test.mjs test/filtrosRapidos.test.mjs test/misActividades.test.mjs test/pushAndroid.test.mjs test/pushAndroid.ciclo.test.mjs test/redLocalAndroid.test.cjs"
+    "test": "node --experimental-transform-types --test test/actualizacionesActividades.test.mjs test/actualizacionesFinancieras.test.mjs test/pagos.test.mjs test/gastos.test.mjs test/formularioActividad.test.mjs test/filtrosDeSesion.test.mjs test/formato.test.mjs test/detalleActividad.test.mjs test/notificaciones.test.mjs test/secciones.test.mjs test/valoraciones.test.mjs test/formularioUnirse.test.mjs test/puntosDePartida.test.mjs test/actividadesIniciadas.test.mjs test/filtrosRapidos.test.mjs test/misActividades.test.mjs test/amigos.test.mjs test/pushAndroid.test.mjs test/pushAndroid.ciclo.test.mjs test/redLocalAndroid.test.cjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",

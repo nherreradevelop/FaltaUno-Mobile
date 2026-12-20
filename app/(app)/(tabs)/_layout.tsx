@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSolicitudesRecibidas } from '../../../src/amigos/ProveedorAmigos';
 import { colores, fuentes } from '../../../src/comun/tema';
 import { etiquetaDeSeccion, indicadorDeSeccion, SECCIONES, SIN_NOVEDADES, type Seccion } from '../../../src/navegacion/secciones';
 
@@ -28,7 +29,9 @@ function nombreDelIcono(seccion: Seccion, activa: boolean): NombreIcono {
  * notificaciones se abren desde la campana de Explorar (RN10).
  */
 export default function LayoutBarraDeNavegacion() {
-  const novedades = SIN_NOVEDADES;
+  // CU06 RN9: solicitudes de amistad recibidas en "Amigos"; las demás secciones siguen pendientes (ver secciones.ts)
+  const solicitudesRecibidas = useSolicitudesRecibidas();
+  const novedades = { ...SIN_NOVEDADES, amigos: solicitudesRecibidas };
   // La barra se apoya arriba de la barra del sistema (botones o gestos de Android, indicador de inicio en iPhone)
   const margenInferior = useSafeAreaInsets().bottom;
 

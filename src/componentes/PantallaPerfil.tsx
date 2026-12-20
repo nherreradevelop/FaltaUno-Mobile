@@ -2,7 +2,8 @@ import { router, useScrollToTop } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { ActividadDelHistorial, Perfil } from '../api/tipos';
+import { aceptarSolicitud, cancelarSolicitud, enviarSolicitud } from '../api/amigos';
+import type { ActividadDelHistorial, Perfil, PerfilPublico } from '../api/tipos';
 import { obtenerMiHistorial, obtenerMiPerfil, obtenerPerfilDeUsuario } from '../api/usuarios';
 import {
   formatearCantidadActividades,
@@ -16,6 +17,13 @@ import {
   MENSAJE_FALLA_HISTORIAL,
   type ResultadoDeError,
 } from '../comun/mensajesPerfil';
+import { refrescarAmigos } from '../comun/actualizacionesAmigos';
+import {
+  clasificarErrorDeAmistad,
+  MENSAJES_AMIGOS,
+  opcionDeAmistad,
+  type OpcionDeAmistad as Opcion,
+} from '../comun/mensajesAmigos';
 import { colores, fuentes } from '../comun/tema';
 import { Avatar } from './Avatar';
 import { Boton } from './Boton';
@@ -200,19 +208,111 @@ function DatosDelPerfil({ perfil }: { perfil: Perfil }) {
       {/* CU37 – Cierre de sesión */}
       {perfil.esPropio ? <BotonCerrarSesion /> : null}
 
-      {/* Opciones desde el perfil de otro usuario. Pendiente: CU06 – Gestionar lista de amigos y CU07 – Mensajería entre dos usuarios */}
-      {!perfil.esPropio ? (
-        <View style={estilos.acciones}>
-          <View style={estilos.accion}>
-            <Boton texto="Agregar amigo" variante="secundario" alPresionar={() => {}} deshabilitado />
-          </View>
-          <View style={estilos.accion}>
-            <Boton texto="Enviar mensaje" variante="secundario" alPresionar={() => {}} deshabilitado />
-          </View>
+      {/* CU04 V4 A1 paso 3: opción de amistad según la relación (CU06 RN6). Pendiente: CU07 – Mensajería entre dos usuarios */}
+      {!perfil.esPropio ? <OpcionDeAmistad perfil={perfil} /> : null}
+      {!perfil.esPropio ? <Boton texto="Enviar mensaje" variante="secundario" alPresionar={() => {}} deshabilitado /> : null}
+
+      {perfil.esPropio ? <Text style={estilos.subtitulo}>Actividades en las que participé</Text> : null}
+    </View>
+  );
+}
+
+type AvisoDeAmistad = { tipo: 'exito' | 'error'; mensaje: string } | null;
+
+/**
+ * CU06 RN6: "Agregar amigo" (FP), "Solicitud enviada" con cancelar (A4), "<nombre> quiere ser tu amigo" con aceptar (A1)
+ * o "Amigos". Cada operación actualiza la opción con lo que respondió la API, sin recargar todo el perfil.
+ */
+function OpcionDeAmistad({ perfil }: { perfil: PerfilPublico }) {
+  const [opcion, setOpcion] = useState<Opcion>(() => opcionDeAmistad(perfil.amistad.relacion, perfil.amistad.solicitudId));
+  const [enCurso, setEnCurso] = useState(false);
+  const [aviso, setAviso] = useState<AvisoDeAmistad>(null);
+
+  async function operar(operacion: () => Promise<Opcion>, mensajeDeExito: string) {
+    setEnCurso(true);
+    setAviso(null);
+    try {
+      setOpcion(await operacion());
+      setAviso({ tipo: 'exito', mensaje: mensajeDeExito });
+      refrescarAmigos();
+    } catch (error) {
+      const { mensaje, recargar } = clasificarErrorDeAmistad(error);
+      setAviso({ tipo: 'error', mensaje });
+      // E1 V2: la relación cambió (por ejemplo, el otro ya le había enviado una): se vuelve a pedir para mostrar "Aceptar"
+      if (recargar) await actualizarRelacion();
+    } finally {
+      setEnCurso(false);
+    }
+  }
+
+  async function actualizarRelacion() {
+    try {
+      const actualizado = await obtenerPerfilDeUsuario(perfil.id);
+      if (!actualizado.esPropio) setOpcion(opcionDeAmistad(actualizado.amistad.relacion, actualizado.amistad.solicitudId));
+    } catch {
+      // Se mantiene la opción que había; el aviso de error ya está a la vista
+    }
+  }
+
+  const enviar = async (): Promise<Opcion> => ({ tipo: 'enviada', solicitudId: (await enviarSolicitud(perfil.id)).id });
+  const cancelar = async (solicitudId: string): Promise<Opcion> => {
+    await cancelarSolicitud(solicitudId);
+    return { tipo: 'agregar' };
+  };
+  const aceptar = async (solicitudId: string): Promise<Opcion> => {
+    await aceptarSolicitud(solicitudId);
+    return { tipo: 'amigos' };
+  };
+
+  return (
+    <View style={estilos.amistad}>
+      {opcion.tipo === 'agregar' ? (
+        <Boton
+          texto="Agregar amigo"
+          variante="secundario"
+          cargando={enCurso}
+          alPresionar={() => operar(enviar, MENSAJES_AMIGOS.solicitudEnviada(perfil.nombre))}
+        />
+      ) : null}
+
+      {opcion.tipo === 'enviada' ? (
+        <View style={estilos.filaAmistad}>
+          <Text style={estilos.etiqueta}>Solicitud enviada</Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={enCurso}
+            hitSlop={12}
+            onPress={() => operar(() => cancelar(opcion.solicitudId), MENSAJES_AMIGOS.solicitudCancelada(perfil.nombre))}
+          >
+            <Text style={estilos.enlace}>Cancelar solicitud</Text>
+          </Pressable>
         </View>
       ) : null}
 
-      {perfil.esPropio ? <Text style={estilos.subtitulo}>Actividades en las que participé</Text> : null}
+      {opcion.tipo === 'recibida' ? (
+        <>
+          <Text style={estilos.textoAmistad}>{MENSAJES_AMIGOS.quiereSerTuAmigo(perfil.nombre)}</Text>
+          <Boton
+            texto="Aceptar"
+            cargando={enCurso}
+            alPresionar={() => operar(() => aceptar(opcion.solicitudId), MENSAJES_AMIGOS.solicitudAceptada(perfil.nombre))}
+          />
+        </>
+      ) : null}
+
+      {opcion.tipo === 'amigos' ? (
+        <Text style={[estilos.etiqueta, estilos.etiquetaArchivada, estilos.etiquetaSola]}>✓ Amigos</Text>
+      ) : null}
+
+      {aviso ? (
+        <Text
+          style={[estilos.avisoAmistad, aviso.tipo === 'exito' ? estilos.avisoExito : estilos.avisoErrorAmistad]}
+          accessibilityRole={aviso.tipo === 'exito' ? 'text' : 'alert'}
+          accessibilityLiveRegion="polite"
+        >
+          {aviso.mensaje}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -304,8 +404,14 @@ const estilos = StyleSheet.create({
   },
   etiquetaArchivada: { backgroundColor: colores.exitoSuave, color: colores.exito },
   etiquetaCancelada: { backgroundColor: colores.errorFondo, color: colores.error },
-  acciones: { flexDirection: 'row', gap: 10 },
-  accion: { flex: 1 },
+  amistad: { gap: 10 },
+  filaAmistad: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  textoAmistad: { fontFamily: fuentes.texto, fontWeight: '600', fontSize: 15, color: colores.texto },
+  enlace: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.primario },
+  avisoAmistad: { padding: 12, borderRadius: 14, overflow: 'hidden', fontFamily: fuentes.texto, fontSize: 14, lineHeight: 20 },
+  avisoExito: { backgroundColor: colores.exitoSuave, color: colores.exito },
+  avisoErrorAmistad: { backgroundColor: colores.errorFondo, color: colores.error },
+  etiquetaSola: { alignSelf: 'flex-start' },
   subtitulo: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 18, color: colores.texto, marginTop: 6 },
   fila: {
     flexDirection: 'row',
