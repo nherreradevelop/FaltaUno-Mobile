@@ -26,11 +26,13 @@ import { incorporaciones } from '../comun/eventosActividad';
 import { puntosDePartidaEnMapa } from '../comun/puntosDePartida';
 import { ETIQUETA_ESTADO } from '../comun/mensajesPerfil';
 import { colores, fuentes, OPACIDAD_DESHABILITADO } from '../comun/tema';
+import type { ResultadoDeRemocionCerrada } from '../comun/remocionDeParticipante';
 import { MENSAJES_VALORACION } from '../comun/valoraciones';
 import { Avatar } from './Avatar';
 import { IconoDeporte } from './IconoDeporte';
 import { Boton } from './Boton';
 import { EstrellasDeValoracion } from './EstrellasDeValoracion';
+import { DialogoDeRemocion } from './DialogoDeRemocion';
 import { FormularioDeValoracion } from './FormularioDeValoracion';
 import { EncabezadoDeGastos, FilaDeGastosItem, HojasDeGastos, useVistaDeGastos, type FilaDeGastos } from './GastosDeActividad';
 import { ResumenDeValoraciones, useMisValoraciones, type EstadoMisValoraciones } from './ValoracionesDeActividad';
@@ -85,6 +87,17 @@ export function PantallaDetalleActividad({
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [aviso, setAviso] = useState<AvisoDeIncorporacion>(null);
   const recargarParticipantes = participantes.recargar;
+  // CU31 paso 3: la confirmación abierta para este participante
+  const [removiendo, setRemoviendo] = useState<ParticipanteARemover | null>(null);
+
+  /** CU31 paso 9, E1 y E2: avisa el resultado y recarga el detalle y la lista, con los cupos actualizados. */
+  function alTerminarRemocion(resultado: ResultadoDeRemocionCerrada) {
+    setRemoviendo(null);
+    if (resultado.tipo === 'sesionVencida') return; // el cliente HTTP ya cerró la sesión y el layout lleva al login
+    setAviso({ tipo: resultado.tipo === 'removido' ? 'exito' : 'error', mensaje: resultado.mensaje });
+    recargar();
+    recargarParticipantes();
+  }
 
   // CU11 FP paso 10: al volver del formulario se avisa el resultado y se recarga sin mostrar la carga inicial,
   // así se ve "Ya estás anotado", los cupos (FP paso 8) y la lista de participantes actualizados
@@ -151,6 +164,7 @@ export function PantallaDetalleActividad({
                 valoraciones={valoraciones}
                 usuarioActualId={usuarioActualId}
                 alValorar={abrirValoracion}
+                alRemover={setRemoviendo}
               />
             );
           }
@@ -199,6 +213,15 @@ export function PantallaDetalleActividad({
           valoracionActual={misValoraciones.porUsuario.get(valorando.id) ?? null}
           alGuardar={alGuardarValoracion}
           alCerrar={() => setValorando(null)}
+        />
+      ) : null}
+      {removiendo ? (
+        <DialogoDeRemocion
+          key={removiendo.id}
+          actividadId={actividadId}
+          participante={removiendo}
+          alCancelar={() => setRemoviendo(null)} // A1: sigue en la actividad
+          alTerminar={alTerminarRemocion}
         />
       ) : null}
     </SafeAreaView>
@@ -803,6 +826,13 @@ interface ParticipanteAValorar {
   nombre: string;
 }
 
+/** CU31 paso 3: a quién se está por remover, con sus invitados externos (RN4). */
+interface ParticipanteARemover {
+  id: string;
+  nombre: string;
+  invitadosExternos: string[];
+}
+
 interface PropsFila {
   participante: ParticipanteDeActividad;
   puedeRemover: boolean;
@@ -810,9 +840,10 @@ interface PropsFila {
   valoraciones: EstadoMisValoraciones | null;
   usuarioActualId: string | null;
   alValorar: (participante: ParticipanteAValorar) => void;
+  alRemover: (participante: ParticipanteARemover) => void;
 }
 
-function FilaDeParticipante({ participante, puedeRemover, valoraciones, usuarioActualId, alValorar }: PropsFila) {
+function FilaDeParticipante({ participante, puedeRemover, valoraciones, usuarioActualId, alValorar, alRemover }: PropsFila) {
   const { usuario } = participante;
   const esElUsuarioActual = usuario !== null && usuario.id === usuarioActualId;
   // CU21 RN1 y RN5: se valora a los demás participantes registrados, no a uno mismo ni a una cuenta cerrada.
@@ -855,9 +886,15 @@ function FilaDeParticipante({ participante, puedeRemover, valoraciones, usuarioA
           />
         ) : null}
       </View>
-      {/* CU09 A1 paso 3. Pendiente: CU31 – Remover a un participante */}
-      {puedeRemover && !participante.esOrganizador ? (
-        <Boton texto="Remover" variante="secundario" alPresionar={() => {}} deshabilitado />
+      {/* CU09 A1 paso 3 y CU31 paso 2. E3: nunca sobre el organizador. Una cuenta cerrada no se puede remover (decisión del equipo) */}
+      {puedeRemover && !participante.esOrganizador && usuario !== null ? (
+        <Boton
+          texto="Remover"
+          variante="peligro"
+          alPresionar={() =>
+            alRemover({ id: usuario.id, nombre: usuario.nombre, invitadosExternos: participante.invitadosExternos })
+          }
+        />
       ) : null}
     </View>
   );
