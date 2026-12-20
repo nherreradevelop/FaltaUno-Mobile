@@ -885,17 +885,29 @@ function FilaDeParticipante({ participante, puedeRemover, valoraciones, usuarioA
             alPresionar={() => alValorar({ id: usuario.id, nombre: usuario.nombre })}
           />
         ) : null}
+        {/* CU09 A1 paso 3 y CU31 paso 2. E3: nunca sobre el organizador. Una cuenta cerrada no se puede remover (decisión del equipo) */}
+        {puedeRemover && !participante.esOrganizador && usuario !== null ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Remover a ${usuario.nombre}`}
+            onPress={() =>
+              alRemover({ id: usuario.id, nombre: usuario.nombre, invitadosExternos: participante.invitadosExternos })
+            }
+            style={({ pressed }) => [estilos.botonRemover, pressed ? estilos.botonRemoverPresionado : null]}
+          >
+            <IconoRemover />
+          </Pressable>
+        ) : null}
       </View>
-      {/* CU09 A1 paso 3 y CU31 paso 2. E3: nunca sobre el organizador. Una cuenta cerrada no se puede remover (decisión del equipo) */}
-      {puedeRemover && !participante.esOrganizador && usuario !== null ? (
-        <Boton
-          texto="Remover"
-          variante="peligro"
-          alPresionar={() =>
-            alRemover({ id: usuario.id, nombre: usuario.nombre, invitadosExternos: participante.invitadosExternos })
-          }
-        />
-      ) : null}
+    </View>
+  );
+}
+
+/** CU31: círculo rojo con un menos, dibujado con vistas. Decorativo: el botón lleva la etiqueta accesible. */
+function IconoRemover() {
+  return (
+    <View style={estilos.iconoRemover} accessibilityElementsHidden importantForAccessibility="no">
+      <View style={estilos.iconoRemoverMenos} />
     </View>
   );
 }
@@ -935,6 +947,19 @@ const estilos = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
+  // CU31: área táctil de 44x44 alrededor del ícono
+  botonRemover: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  botonRemoverPresionado: { backgroundColor: colores.errorFondo },
+  iconoRemover: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: colores.error,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconoRemoverMenos: { width: 10, height: 2, borderRadius: 1, backgroundColor: colores.error },
   botonRedondo: {
     width: 44,
     height: 44,
@@ -1055,7 +1080,7 @@ const estilos = StyleSheet.create({
   encabezado: { gap: 12 },
   pie: { gap: 12, marginTop: 12 },
   fila: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colores.borde, gap: 8 },
-  // Una sola línea por participante: avatar y nombre a la izquierda; estrellas a la derecha
+  // Una sola línea por participante: avatar y nombre a la izquierda; estrellas o Remover (CU31) a la derecha
   persona: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   usuario: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   textoParticipante: { flex: 1, minWidth: 0 },
