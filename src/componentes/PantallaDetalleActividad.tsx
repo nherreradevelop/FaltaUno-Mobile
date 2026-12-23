@@ -26,12 +26,14 @@ import { incorporaciones } from '../comun/eventosActividad';
 import { puntosDePartidaEnMapa } from '../comun/puntosDePartida';
 import { ETIQUETA_ESTADO } from '../comun/mensajesPerfil';
 import { colores, fuentes, OPACIDAD_DESHABILITADO } from '../comun/tema';
+import type { ResultadoDeRemocionCerrada } from '../comun/remocionDeParticipante';
 import { MENSAJES_VALORACION } from '../comun/valoraciones';
 import { Avatar } from './Avatar';
 import { IconoDeporte } from './IconoDeporte';
 import { Boton } from './Boton';
 import { BotonDeSilencio, useSilencioDeActividad, type SilencioDeActividad } from './BotonDeSilencio';
 import { EstrellasDeValoracion } from './EstrellasDeValoracion';
+import { DialogoDeRemocion } from './DialogoDeRemocion';
 import { FormularioDeValoracion } from './FormularioDeValoracion';
 import { EncabezadoDeGastos, FilaDeGastosItem, HojasDeGastos, useVistaDeGastos, type FilaDeGastos } from './GastosDeActividad';
 import { ResumenDeValoraciones, useMisValoraciones, type EstadoMisValoraciones } from './ValoracionesDeActividad';
@@ -88,6 +90,17 @@ export function PantallaDetalleActividad({
   // CU20: silenciar o reactivar las notificaciones, a partir de lo que trajo el detalle (FP paso 2)
   const silencio = useSilencioDeActividad(actividadId, actividad?.silenciada ?? null);
   const recargarParticipantes = participantes.recargar;
+  // CU31 paso 3: la confirmación abierta para este participante
+  const [removiendo, setRemoviendo] = useState<ParticipanteARemover | null>(null);
+
+  /** CU31 paso 9, E1 y E2: avisa el resultado y recarga el detalle y la lista, con los cupos actualizados. */
+  function alTerminarRemocion(resultado: ResultadoDeRemocionCerrada) {
+    setRemoviendo(null);
+    if (resultado.tipo === 'sesionVencida') return; // el cliente HTTP ya cerró la sesión y el layout lleva al login
+    setAviso({ tipo: resultado.tipo === 'removido' ? 'exito' : 'error', mensaje: resultado.mensaje });
+    recargar();
+    recargarParticipantes();
+  }
 
   // CU11 FP paso 10: al volver del formulario se avisa el resultado y se recarga sin mostrar la carga inicial,
   // así se ve "Ya estás anotado", los cupos (FP paso 8) y la lista de participantes actualizados
@@ -154,6 +167,7 @@ export function PantallaDetalleActividad({
                 valoraciones={valoraciones}
                 usuarioActualId={usuarioActualId}
                 alValorar={abrirValoracion}
+                alRemover={setRemoviendo}
               />
             );
           }
@@ -203,6 +217,15 @@ export function PantallaDetalleActividad({
           valoracionActual={misValoraciones.porUsuario.get(valorando.id) ?? null}
           alGuardar={alGuardarValoracion}
           alCerrar={() => setValorando(null)}
+        />
+      ) : null}
+      {removiendo ? (
+        <DialogoDeRemocion
+          key={removiendo.id}
+          actividadId={actividadId}
+          participante={removiendo}
+          alCancelar={() => setRemoviendo(null)} // A1: sigue en la actividad
+          alTerminar={alTerminarRemocion}
         />
       ) : null}
     </SafeAreaView>
@@ -817,6 +840,13 @@ interface ParticipanteAValorar {
   nombre: string;
 }
 
+/** CU31 paso 3: a quién se está por remover, con sus invitados externos (RN4). */
+interface ParticipanteARemover {
+  id: string;
+  nombre: string;
+  invitadosExternos: string[];
+}
+
 interface PropsFila {
   participante: ParticipanteDeActividad;
   puedeRemover: boolean;
@@ -824,9 +854,10 @@ interface PropsFila {
   valoraciones: EstadoMisValoraciones | null;
   usuarioActualId: string | null;
   alValorar: (participante: ParticipanteAValorar) => void;
+  alRemover: (participante: ParticipanteARemover) => void;
 }
 
-function FilaDeParticipante({ participante, puedeRemover, valoraciones, usuarioActualId, alValorar }: PropsFila) {
+function FilaDeParticipante({ participante, puedeRemover, valoraciones, usuarioActualId, alValorar, alRemover }: PropsFila) {
   const { usuario } = participante;
   const esElUsuarioActual = usuario !== null && usuario.id === usuarioActualId;
   // CU21 RN1 y RN5: se valora a los demás participantes registrados, no a uno mismo ni a una cuenta cerrada.
@@ -868,14 +899,32 @@ function FilaDeParticipante({ participante, puedeRemover, valoraciones, usuarioA
             alPresionar={() => alValorar({ id: usuario.id, nombre: usuario.nombre })}
           />
         ) : null}
+        {/* CU09 A1 paso 3 y CU31 paso 2. E3: nunca sobre el organizador. Una cuenta cerrada no se puede remover (decisión del equipo) */}
+        {puedeRemover && !participante.esOrganizador && usuario !== null ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Remover a ${usuario.nombre}`}
+            onPress={() =>
+              alRemover({ id: usuario.id, nombre: usuario.nombre, invitadosExternos: participante.invitadosExternos })
+            }
+            style={({ pressed }) => [estilos.botonRemover, pressed ? estilos.botonRemoverPresionado : null]}
+          >
+            <IconoRemover />
+          </Pressable>
+        ) : null}
       </View>
       {usuario && !esElUsuarioActual ? (
         <Boton texto="Enviar mensaje" variante="secundario" alPresionar={() => router.push(`/mensajes/usuario/${usuario.id}`)} />
       ) : null}
-      {/* CU09 A1 paso 3. Pendiente: CU31 – Remover a un participante */}
-      {puedeRemover && !participante.esOrganizador ? (
-        <Boton texto="Remover" variante="secundario" alPresionar={() => {}} deshabilitado />
-      ) : null}
+    </View>
+  );
+}
+
+/** CU31: círculo rojo con un menos, dibujado con vistas. Decorativo: el botón lleva la etiqueta accesible. */
+function IconoRemover() {
+  return (
+    <View style={estilos.iconoRemover} accessibilityElementsHidden importantForAccessibility="no">
+      <View style={estilos.iconoRemoverMenos} />
     </View>
   );
 }
@@ -915,6 +964,19 @@ const estilos = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
+  // CU31: área táctil de 44x44 alrededor del ícono
+  botonRemover: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  botonRemoverPresionado: { backgroundColor: colores.errorFondo },
+  iconoRemover: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: colores.error,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconoRemoverMenos: { width: 10, height: 2, borderRadius: 1, backgroundColor: colores.error },
   botonRedondo: {
     width: 44,
     height: 44,
@@ -1035,7 +1097,7 @@ const estilos = StyleSheet.create({
   encabezado: { gap: 12 },
   pie: { gap: 12, marginTop: 12 },
   fila: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colores.borde, gap: 8 },
-  // Una sola línea por participante: avatar y nombre a la izquierda; estrellas a la derecha
+  // Una sola línea por participante: avatar y nombre a la izquierda; estrellas o Remover (CU31) a la derecha
   persona: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   usuario: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   textoParticipante: { flex: 1, minWidth: 0 },
