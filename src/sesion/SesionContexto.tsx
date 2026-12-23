@@ -51,7 +51,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   const cerrarSesion = useCallback(async () => {
     await desvincularPushAndroid();
     const confirmadoEnServidor = await invalidarEnServidor();
-    // Pendiente: CU07 – cerrar la conexión en tiempo real de la mensajería (FP paso 7), cuando exista
+    // CU07: al cerrar la sesión se desmonta el proveedor compartido y se desconecta el socket.
     await almacenSesion.cerrarPorElUsuario(confirmadoEnServidor);
   }, []);
 

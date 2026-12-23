@@ -1,3 +1,4 @@
+import { useNotificaciones } from '../../../src/notificaciones/ProveedorNotificaciones';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
@@ -28,7 +29,8 @@ function nombreDelIcono(seccion: Seccion, activa: boolean): NombreIcono {
  * notificaciones se abren desde la campana de Explorar (RN10).
  */
 export default function LayoutBarraDeNavegacion() {
-  const novedades = SIN_NOVEDADES;
+  const { chatsSinLeer } = useNotificaciones();
+  const novedades = { ...SIN_NOVEDADES, mensajes: chatsSinLeer };
   // La barra se apoya arriba de la barra del sistema (botones o gestos de Android, indicador de inicio en iPhone)
   const margenInferior = useSafeAreaInsets().bottom;
 

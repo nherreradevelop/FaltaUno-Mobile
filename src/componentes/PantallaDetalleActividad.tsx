@@ -855,6 +855,9 @@ function FilaDeParticipante({ participante, puedeRemover, valoraciones, usuarioA
           />
         ) : null}
       </View>
+      {usuario && !esElUsuarioActual ? (
+        <Boton texto="Enviar mensaje" variante="secundario" alPresionar={() => router.push(`/mensajes/usuario/${usuario.id}`)} />
+      ) : null}
       {/* CU09 A1 paso 3. Pendiente: CU31 – Remover a un participante */}
       {puedeRemover && !participante.esOrganizador ? (
         <Boton texto="Remover" variante="secundario" alPresionar={() => {}} deshabilitado />
