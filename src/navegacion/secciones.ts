@@ -50,7 +50,7 @@ export type NovedadesPorSeccion = Record<ClaveSeccion, number>;
  * CU39 FP paso 4 y RN5: novedades pendientes de cada sección. Todavía no hay de dónde obtenerlas:
  * Pendiente: CU18 (invitaciones pendientes y vigentes, en "Mis actividades").
  * Pendiente: CU07 y CU16 (conversaciones con mensajes sin leer, en "Mensajes"), sin contar actividades silenciadas (CU20, RN6).
- * Pendiente: CU06 (solicitudes de amistad recibidas, en "Amigos").
+ * La de "Amigos" (solicitudes de amistad recibidas, CU06 RN9) la completa el layout de la barra con ProveedorAmigos.
  * Al implementarlas: ER1 (no bloquear la navegación si fallan y volver a consultar al reconectar o al volver a primer plano).
  */
 export const SIN_NOVEDADES: NovedadesPorSeccion = {
