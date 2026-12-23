@@ -1,3 +1,6 @@
+import { limpiarBorradores } from '../mensajeria/borradores';
+import { conectarActualizacionesMensajeria, refrescarMensajeria } from '../comun/actualizacionesMensajeria';
+import { useIndicadorMensajeria } from '../mensajeria/useIndicadorMensajeria';
 import { conectarActualizacionesDeActividades, refrescarActividadesDelUsuario } from '../comun/actualizacionesActividades';
 import { conectarActualizacionesFinancieras, refrescarFinanzasDelUsuario } from '../comun/actualizacionesFinancieras';
 import { conectarActualizacionesDeAmigos, refrescarAmigos } from '../comun/actualizacionesAmigos';
@@ -11,6 +14,7 @@ import { EVENTOS_EN_VIVO, type AvisoDeNotificacionEliminada, type AvisoDeNotific
 import { pushRecibidos } from './pushAndroid';
 
 interface ValorNotificaciones {
+  chatsSinLeer: number;
   /** Cantidad sin leer confirmada por la API (RN4, ER2). */
   noLeidas: number;
   /** Actualiza el indicador con la cantidad que devolvió la API al marcar como leída (FP paso 6, A1). */
@@ -33,6 +37,7 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
   const { sesion } = useSesion();
   const token = sesion?.token ?? null;
   const usuarioId = sesion?.usuario.id;
+  const chatsSinLeer = useIndicadorMensajeria(usuarioId, token);
   const [noLeidas, setNoLeidas] = useState(0);
   const nuevas = useMemo(
     () => new Observable<Notificacion>((error) => console.error('Falló un observador de notificaciones', error)),
@@ -59,8 +64,12 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
     }
 
     refrescarNoLeidas();
-    const desuscribirPush = pushRecibidos.suscribir(refrescarNoLeidas);
+    const desuscribirPush = pushRecibidos.suscribir(() => {
+      refrescarNoLeidas();
+      refrescarMensajeria(usuarioId);
+    });
     const socket = conectarTiempoReal(token);
+    const desconectarMensajeria = conectarActualizacionesMensajeria(socket, usuarioId);
     const desconectarFinanzas = conectarActualizacionesFinancieras(socket, usuarioId);
     const desconectarActividades = conectarActualizacionesDeActividades(socket, usuarioId);
     // CU06: la pantalla Amigos y el indicador de la barra se actualizan cuando otro usuario cambia la relación
@@ -83,6 +92,7 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
         refrescarFinanzasDelUsuario(usuarioId);
         refrescarActividadesDelUsuario(usuarioId);
         refrescarAmigos();
+        refrescarMensajeria(usuarioId);
       }
     });
 
@@ -91,6 +101,8 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
       desuscribirPush();
       suscripcionAppState.remove();
       socket.io.off('reconnect', refrescarNoLeidas);
+      limpiarBorradores();
+      desconectarMensajeria();
       desconectarFinanzas();
       desconectarActividades();
       desconectarAmigos();
@@ -115,12 +127,13 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
   const valor = useMemo(
     () => ({
       noLeidas,
+      chatsSinLeer,
       actualizarNoLeidas: setNoLeidas,
       nuevas,
       eliminadas,
       refrescarNoLeidas: () => setPedidoDeRefresco((anterior) => anterior + 1),
     }),
-    [noLeidas, nuevas, eliminadas],
+    [noLeidas, nuevas, eliminadas, chatsSinLeer],
   );
   return <NotificacionesContexto.Provider value={valor}>{children}</NotificacionesContexto.Provider>;
 }

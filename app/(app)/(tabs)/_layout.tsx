@@ -1,3 +1,4 @@
+import { useNotificaciones } from '../../../src/notificaciones/ProveedorNotificaciones';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
@@ -29,9 +30,10 @@ function nombreDelIcono(seccion: Seccion, activa: boolean): NombreIcono {
  * notificaciones se abren desde la campana de Explorar (RN10).
  */
 export default function LayoutBarraDeNavegacion() {
-  // CU06 RN9: solicitudes de amistad recibidas en "Amigos"; las demás secciones siguen pendientes (ver secciones.ts)
+  // CU07: conversaciones con mensajes sin leer en "Mensajes"; CU06 RN9: solicitudes de amistad recibidas en "Amigos"
+  const { chatsSinLeer } = useNotificaciones();
   const solicitudesRecibidas = useSolicitudesRecibidas();
-  const novedades = { ...SIN_NOVEDADES, amigos: solicitudesRecibidas };
+  const novedades = { ...SIN_NOVEDADES, mensajes: chatsSinLeer, amigos: solicitudesRecibidas };
   // La barra se apoya arriba de la barra del sistema (botones o gestos de Android, indicador de inicio en iPhone)
   const margenInferior = useSafeAreaInsets().bottom;
 

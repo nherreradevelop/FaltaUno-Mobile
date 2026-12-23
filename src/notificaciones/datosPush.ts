@@ -2,6 +2,7 @@
 export interface DatosPush {
   usuarioId: string;
   notificacionId: string;
+  esMensaje?: boolean;
   ruta: string;
 }
 
@@ -16,7 +17,7 @@ export function leerDatosPush(datos: Record<string, unknown> | undefined, usuari
     !usuarioId ||
     datos.usuarioId !== usuarioId ||
     typeof datos.notificacionId !== 'string' ||
-    !/^[0-9a-f]{24}$/i.test(datos.notificacionId)
+    !(/^[0-9a-f]{24}$/i.test(datos.notificacionId) || (datos.destinoTipo === 'conversacion' && UUID.test(datos.notificacionId)))
   )
     return null;
   let ruta = '/notificaciones';
@@ -26,7 +27,13 @@ export function leerDatosPush(datos: Record<string, unknown> | undefined, usuari
     if (typeof datos.destinoId !== 'string' || !UUID.test(datos.destinoId)) return null;
     if (datos.destinoTipo === 'actividad') ruta = `/actividades/${datos.destinoId}`;
     else if (datos.destinoTipo === 'usuario') ruta = `/perfil/${datos.destinoId}`;
+    else if (datos.destinoTipo === 'conversacion') ruta = `/mensajes/${datos.destinoId}`;
     else return null;
   }
-  return { usuarioId, notificacionId: datos.notificacionId, ruta };
+  return {
+    usuarioId,
+    notificacionId: datos.notificacionId,
+    ruta,
+    ...(datos.destinoTipo === 'conversacion' ? { esMensaje: true } : {}),
+  };
 }

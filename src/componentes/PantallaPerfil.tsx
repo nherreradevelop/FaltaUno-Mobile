@@ -208,9 +208,11 @@ function DatosDelPerfil({ perfil }: { perfil: Perfil }) {
       {/* CU37 – Cierre de sesión */}
       {perfil.esPropio ? <BotonCerrarSesion /> : null}
 
-      {/* CU04 V4 A1 paso 3: opción de amistad según la relación (CU06 RN6). Pendiente: CU07 – Mensajería entre dos usuarios */}
+      {/* CU04 V4 A1 paso 3: opción de amistad según la relación (CU06 RN6) y mensaje privado (CU07) */}
       {!perfil.esPropio ? <OpcionDeAmistad perfil={perfil} /> : null}
-      {!perfil.esPropio ? <Boton texto="Enviar mensaje" variante="secundario" alPresionar={() => {}} deshabilitado /> : null}
+      {!perfil.esPropio ? (
+        <Boton texto="Enviar mensaje" variante="secundario" alPresionar={() => router.push(`/mensajes/usuario/${perfil.id}`)} />
+      ) : null}
 
       {perfil.esPropio ? <Text style={estilos.subtitulo}>Actividades en las que participé</Text> : null}
     </View>

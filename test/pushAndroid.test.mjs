@@ -17,6 +17,11 @@ describe('CU40 Android – apertura segura de notificaciones', () => {
     assert.equal(leerDatosPush(undefined, usuario), null);
     assert.equal(leerDatosPush({}, usuario), null);
   });
+  it('CU07: un push de chat abre la conversación sin convertirlo en una notificación de campana', () => {
+    const chat = leerDatosPush({ ...datos, notificacionId: destino, destinoTipo: 'conversacion', destinoId: destino }, usuario);
+    assert.equal(chat.ruta, '/mensajes/' + destino);
+    assert.equal(chat.esMensaje, true);
+  });
   it('rechaza identificadores inválidos y rutas o URL arbitrarias', () => {
     assert.equal(leerDatosPush({ ...datos, notificacionId: '../perfil' }, usuario), null);
     assert.equal(leerDatosPush({ ...datos, destinoId: '../login' }, usuario), null);
