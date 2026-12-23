@@ -13,6 +13,7 @@ import { TituloConVolver } from '../../../../src/componentes/TituloConVolver';
 import { colores, fuentes } from '../../../../src/comun/tema';
 import {
   agregarAlPrincipio,
+  quitarNotificacion,
   haceCuanto,
   marcarLeidaEnLaLista,
   MENSAJES_NOTIFICACIONES,
@@ -27,7 +28,7 @@ type Carga = 'inicial' | 'mas' | null;
  * Ver la lista no marca nada como leído (RN5, A4); "Volver" regresa a la pantalla anterior.
  */
 export default function PantallaNotificaciones() {
-  const { noLeidas, actualizarNoLeidas, nuevas, refrescarNoLeidas } = useNotificaciones();
+  const { noLeidas, actualizarNoLeidas, nuevas, eliminadas, refrescarNoLeidas } = useNotificaciones();
   const [lista, setLista] = useState<Notificacion[]>([]);
   const [hayMas, setHayMas] = useState(false);
   const [carga, setCarga] = useState<Carga>('inicial');
@@ -70,6 +71,12 @@ export default function PantallaNotificaciones() {
     const desuscribir = nuevas.suscribir((notificacion) => setLista((anterior) => agregarAlPrincipio(anterior, notificacion)));
     return desuscribir;
   }, [nuevas]);
+
+  // CU06 A4 (v3): si cancelan una solicitud de amistad, su notificación desaparece de la pantalla abierta
+  useEffect(() => {
+    const desuscribir = eliminadas.suscribir((id) => setLista((anterior) => quitarNotificacion(anterior, id)));
+    return desuscribir;
+  }, [eliminadas]);
 
   function reintentar() {
     setCarga('inicial');

@@ -7,7 +7,7 @@ import { contarNotificacionesNoLeidas, type Notificacion } from '../api/notifica
 import { conectarTiempoReal } from '../api/tiempoReal';
 import { Observable } from '../comun/observable';
 import { useSesion } from '../sesion/SesionContexto';
-import { EVENTOS_EN_VIVO, type AvisoDeNotificacionNueva } from './notificaciones';
+import { EVENTOS_EN_VIVO, type AvisoDeNotificacionEliminada, type AvisoDeNotificacionNueva } from './notificaciones';
 import { pushRecibidos } from './pushAndroid';
 
 interface ValorNotificaciones {
@@ -17,6 +17,8 @@ interface ValorNotificaciones {
   actualizarNoLeidas: (cantidad: number) => void;
   /** Observer: avisa cada notificación nueva que llega en tiempo real (A3), por ejemplo a la pantalla abierta. */
   nuevas: Observable<Notificacion>;
+  /** Observer: avisa el id de cada notificación que la API retiró (CU06 A4 v3), para sacarla de la lista abierta. */
+  eliminadas: Observable<string>;
   /** Vuelve a pedir la cantidad sin leer (al abrir la pantalla). */
   refrescarNoLeidas: () => void;
 }
@@ -34,6 +36,10 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
   const [noLeidas, setNoLeidas] = useState(0);
   const nuevas = useMemo(
     () => new Observable<Notificacion>((error) => console.error('Falló un observador de notificaciones', error)),
+    [],
+  );
+  const eliminadas = useMemo(
+    () => new Observable<string>((error) => console.error('Falló un observador de notificaciones eliminadas', error)),
     [],
   );
   // Cambia con cada pedido para que refrescarNoLeidas() vuelva a disparar la consulta del efecto de abajo
@@ -64,6 +70,10 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
       nuevas.notificar(aviso.notificacion);
     });
     socket.on(EVENTOS_EN_VIVO.noLeidas, ({ cantidad }: { cantidad: number }) => setNoLeidas(cantidad));
+    socket.on(EVENTOS_EN_VIVO.eliminada, (aviso: AvisoDeNotificacionEliminada) => {
+      setNoLeidas(aviso.noLeidas);
+      eliminadas.notificar(aviso.id);
+    });
     // ER3: al recuperar la conexión se vuelve a consultar, por si llegaron notificaciones mientras estaba caída
     socket.io.on('reconnect', refrescarNoLeidas);
     // ER3: en segundo plano el sistema puede cortar la conexión; al volver a primer plano se consulta de nuevo
@@ -86,7 +96,7 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
       desconectarAmigos();
       socket.disconnect();
     };
-  }, [token, usuarioId, nuevas]);
+  }, [token, usuarioId, nuevas, eliminadas]);
 
   // Pedido puntual del contador (al abrir la pantalla), sin reabrir la conexión en tiempo real
   useEffect(() => {
@@ -107,9 +117,10 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
       noLeidas,
       actualizarNoLeidas: setNoLeidas,
       nuevas,
+      eliminadas,
       refrescarNoLeidas: () => setPedidoDeRefresco((anterior) => anterior + 1),
     }),
-    [noLeidas, nuevas],
+    [noLeidas, nuevas, eliminadas],
   );
   return <NotificacionesContexto.Provider value={valor}>{children}</NotificacionesContexto.Provider>;
 }
