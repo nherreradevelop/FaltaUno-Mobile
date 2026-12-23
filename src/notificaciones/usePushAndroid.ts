@@ -8,7 +8,7 @@ import { useSesion } from '../sesion/SesionContexto';
 import { leerDatosPush } from './datosPush';
 import { limpiarAvisosAndroid, pushRecibidos, registrarPushAndroid } from './pushAndroid';
 
-/** CU40 Android: mantiene el token y retoma el toque incluso después de una apertura en frío. */
+/** CU40/CU07 móvil: mantiene el token y retoma el toque incluso después de una apertura en frío. */
 export function usePushAndroid(): void {
   const { sesion, cargando } = useSesion();
   const token = sesion?.token;
@@ -17,13 +17,13 @@ export function usePushAndroid(): void {
   const usuarioAnterior = useRef<string | undefined>(undefined);
 
   useEffect(() => {
-    if (Platform.OS !== 'android' || cargando) return;
+    if ((Platform.OS !== 'android' && Platform.OS !== 'ios') || cargando) return;
     if (usuarioAnterior.current && usuarioAnterior.current !== usuarioId) void limpiarAvisosAndroid();
     usuarioAnterior.current = usuarioId;
     if (!token || !usuarioId) return;
     const registrar = (tokenNuevo?: string) => {
       registrarPushAndroid(token, tokenNuevo).catch(() =>
-        console.warn('No se pudo registrar el dispositivo para notificaciones Android.'),
+        console.warn('No se pudo registrar el dispositivo para notificaciones móviles.'),
       );
     };
     registrar();
@@ -44,7 +44,7 @@ export function usePushAndroid(): void {
   }, [token, usuarioId, cargando]);
 
   useEffect(() => {
-    if (Platform.OS !== 'android' || cargando) return;
+    if ((Platform.OS !== 'android' && Platform.OS !== 'ios') || cargando) return;
     function abrir(respuesta: Notifications.NotificationResponse | null) {
       if (!respuesta || !token || !usuarioId || almacenSesion.token() !== token) return;
       const id = respuesta.notification.request.identifier;
@@ -54,9 +54,11 @@ export function usePushAndroid(): void {
       const datos = leerDatosPush(respuesta.notification.request.content.data, usuarioId);
       if (!datos || respuesta.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
       // ER2: un fallo al marcar no impide consultar el destino. La API sigue decidiendo permisos y contador.
-      void marcarNotificacionLeida(datos.notificacionId)
-        .then(() => pushRecibidos.notificar())
-        .catch(() => undefined);
+      if (!datos.esMensaje)
+        void marcarNotificacionLeida(datos.notificacionId)
+          .then(() => pushRecibidos.notificar())
+          .catch(() => undefined);
+      pushRecibidos.notificar();
       router.push(datos.ruta);
     }
     const toque = Notifications.addNotificationResponseReceivedListener(abrir);

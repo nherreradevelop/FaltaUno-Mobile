@@ -31,6 +31,7 @@ import { MENSAJES_VALORACION } from '../comun/valoraciones';
 import { Avatar } from './Avatar';
 import { IconoDeporte } from './IconoDeporte';
 import { Boton } from './Boton';
+import { BotonDeSilencio, useSilencioDeActividad, type SilencioDeActividad } from './BotonDeSilencio';
 import { EstrellasDeValoracion } from './EstrellasDeValoracion';
 import { DialogoDeRemocion } from './DialogoDeRemocion';
 import { FormularioDeValoracion } from './FormularioDeValoracion';
@@ -86,6 +87,8 @@ export function PantallaDetalleActividad({
   const enGastos = pestanaActiva === 'gastos' && puedeVerGastos;
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [aviso, setAviso] = useState<AvisoDeIncorporacion>(null);
+  // CU20: silenciar o reactivar las notificaciones, a partir de lo que trajo el detalle (FP paso 2)
+  const silencio = useSilencioDeActividad(actividadId, actividad?.silenciada ?? null);
   const recargarParticipantes = participantes.recargar;
   // CU31 paso 3: la confirmación abierta para este participante
   const [removiendo, setRemoviendo] = useState<ParticipanteARemover | null>(null);
@@ -148,7 +151,7 @@ export function PantallaDetalleActividad({
 
   return (
     <SafeAreaView style={estilos.pantalla} edges={['top', 'left', 'right']}>
-      <BarraSuperior actividad={actividad} alAbrirMenu={() => setMenuAbierto(true)} />
+      <BarraSuperior actividad={actividad} silencio={silencio} alAbrirMenu={() => setMenuAbierto(true)} />
 
       {/* FlatList: la ficha, el mapa y las pestañas van en el encabezado; los participantes son la lista, que puede ser larga */}
       <FlatList
@@ -177,7 +180,8 @@ export function PantallaDetalleActividad({
         ListHeaderComponent={
           <>
             {actividadCreada && <AvisoDeActividadCreada actividadCreada={actividadCreada} />}
-            {aviso && <AvisoDeIncorporacion aviso={aviso} />}
+            {aviso && <AvisoDeResultado aviso={aviso} />}
+            {silencio.aviso && <AvisoDeResultado aviso={silencio.aviso} />}
             <EncabezadoDelDetalle
               estado={estado}
               reintentar={reintentar}
@@ -228,8 +232,14 @@ export function PantallaDetalleActividad({
   );
 }
 
+interface PropsBarraSuperior {
+  actividad: DetalleActividad | null;
+  silencio: SilencioDeActividad;
+  alAbrirMenu: () => void;
+}
+
 /** Volver, y a la derecha las acciones de un toque (Compartir, Silenciar) y "Más opciones" (⋯). */
-function BarraSuperior({ actividad, alAbrirMenu }: { actividad: DetalleActividad | null; alAbrirMenu: () => void }) {
+function BarraSuperior({ actividad, silencio, alAbrirMenu }: PropsBarraSuperior) {
   const rapidas = actividad ? accionesOfrecidas(ACCIONES_RAPIDAS, actividad.opciones) : [];
   const hayMenu = actividad ? accionesOfrecidas(ACCIONES_DEL_MENU, actividad.opciones).length > 0 : false;
   return (
@@ -244,18 +254,22 @@ function BarraSuperior({ actividad, alAbrirMenu }: { actividad: DetalleActividad
         <Text style={estilos.textoBotonRedondo}>‹</Text>
       </Pressable>
       <View style={estilos.accionesRapidas}>
-        {/* Pendiente: CU19 (compartir) y CU20 (silenciar) */}
-        {rapidas.map((accion) => (
-          <Pressable
-            key={accion.opcion}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: true }}
-            disabled
-            style={[estilos.pastilla, estilos.deshabilitado]}
-          >
-            <Text style={estilos.textoPastilla}>{accion.etiqueta}</Text>
-          </Pressable>
-        ))}
+        {/* Pendiente: CU19 (compartir) */}
+        {rapidas.map((accion) =>
+          accion.opcion === 'silenciar' ? (
+            <BotonDeSilencio key={accion.opcion} silencio={silencio} />
+          ) : (
+            <Pressable
+              key={accion.opcion}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: true }}
+              disabled
+              style={[estilos.pastilla, estilos.deshabilitado]}
+            >
+              <Text style={estilos.textoPastilla}>{accion.etiqueta}</Text>
+            </Pressable>
+          ),
+        )}
         {hayMenu ? (
           <Pressable
             accessibilityRole="button"
@@ -298,8 +312,8 @@ function BarraDeAccionPrincipal({ actividad }: { actividad: DetalleActividad }) 
   );
 }
 
-/** CU11 FP paso 10 (éxito) o E1/E2/E3 (ya no es posible unirse). */
-function AvisoDeIncorporacion({ aviso }: { aviso: NonNullable<AvisoDeIncorporacion> }) {
+/** Resultado de una acción del detalle: CU11 FP paso 10, E1/E2/E3 (unirse) y CU20 FP paso 7, A1 y ER2 (silencio). */
+function AvisoDeResultado({ aviso }: { aviso: NonNullable<AvisoDeIncorporacion> }) {
   if (aviso.tipo === 'exito') {
     return (
       <Text accessibilityRole="alert" style={[estilos.avisoInfo, estilos.avisoDeIncorporacion]}>
@@ -899,6 +913,9 @@ function FilaDeParticipante({ participante, puedeRemover, valoraciones, usuarioA
           </Pressable>
         ) : null}
       </View>
+      {usuario && !esElUsuarioActual ? (
+        <Boton texto="Enviar mensaje" variante="secundario" alPresionar={() => router.push(`/mensajes/usuario/${usuario.id}`)} />
+      ) : null}
     </View>
   );
 }
