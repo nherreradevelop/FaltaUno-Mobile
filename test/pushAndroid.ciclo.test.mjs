@@ -3,12 +3,14 @@ import { registerHooks } from 'node:module';
 import { beforeEach, describe, it } from 'node:test';
 
 const mocks = {
+  'expo-constants': 'export default {easConfig:{projectId:"proyecto-prueba"}};',
   'expo-crypto': 'export const randomUUID=()=>"822b0fcb-4c6d-481c-9c70-a2f0f5c2f38b";',
   'expo-secure-store': 'export const getItemAsync=async()=>null; export const setItemAsync=async()=>{};',
   'react-native': 'export const Platform={get OS(){return globalThis.pushDoble.plataforma}};',
   'expo-notifications': `
     const doble=()=>globalThis.pushDoble;
     export const AndroidImportance={HIGH:4};
+    export const getExpoPushTokenAsync=async()=>({data:'ExpoPushToken[prueba]'});
     export const setNotificationHandler=handler=>globalThis.pushHandler=handler;
     export const setNotificationChannelAsync=async(...args)=>doble().canales.push(args);
     export const getPermissionsAsync=async()=>({granted:doble().concedido});
@@ -98,12 +100,14 @@ describe('CU40 Android – ciclo del dispositivo', () => {
     globalThis.pushDoble.token = null;
     assert.equal((await globalThis.pushHandler.handleNotification(aviso)).shouldShowBanner, false);
   });
-  it('iOS no solicita permisos ni registra dispositivos ni borra avisos', async () => {
+  it('CU07: iOS registra Expo push, no crea canal Android y desvincula al salir', async () => {
     globalThis.pushDoble.plataforma = 'ios';
     await registrarPushAndroid('sesion');
     await desvincularPushAndroid();
-    assert.deepEqual(globalThis.pushDoble.peticiones, []);
+    assert.equal(globalThis.pushDoble.peticiones[0][1].cuerpo.token, 'ExpoPushToken[prueba]');
+    assert.equal(globalThis.pushDoble.peticiones[0][1].cuerpo.plataforma, 'ios');
+    assert.equal(globalThis.pushDoble.peticiones[1][1].metodo, 'DELETE');
     assert.deepEqual(globalThis.pushDoble.canales, []);
-    assert.equal(globalThis.pushDoble.bajas, 0);
+    assert.equal(globalThis.pushDoble.bajas, 1);
   });
 });

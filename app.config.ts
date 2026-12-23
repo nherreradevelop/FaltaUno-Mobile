@@ -29,7 +29,7 @@ const plugins: ExpoConfig['plugins'] = [
   'expo-router',
   'expo-secure-store',
   'expo-font',
-  ['expo-notifications', { defaultChannel: 'faltauno', enableRemoteNotifications: false }],
+  ['expo-notifications', { defaultChannel: 'faltauno', enableRemoteNotifications: true }],
   '@react-native-community/datetimepicker',
   [
     'react-native-maps',

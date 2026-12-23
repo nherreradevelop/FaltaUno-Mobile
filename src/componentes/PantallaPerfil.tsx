@@ -207,7 +207,11 @@ function DatosDelPerfil({ perfil }: { perfil: Perfil }) {
             <Boton texto="Agregar amigo" variante="secundario" alPresionar={() => {}} deshabilitado />
           </View>
           <View style={estilos.accion}>
-            <Boton texto="Enviar mensaje" variante="secundario" alPresionar={() => {}} deshabilitado />
+            <Boton
+              texto="Enviar mensaje"
+              variante="secundario"
+              alPresionar={() => router.push(`/mensajes/usuario/${perfil.id}`)}
+            />
           </View>
         </View>
       ) : null}
