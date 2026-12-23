@@ -68,7 +68,7 @@ async function pedirPagina(pestana: PestanaDeAmigos, pagina: number) {
  * M – CU06 Gestionar lista de amigos: pantalla principal de la sección "Amigos" de la barra (CU39).
  * Dos secciones, Amigos (A3) y Solicitudes, con las pestañas Recibidas (A1 y A2) y Enviadas (A4).
  * La notificación de solicitud recibida abre "Recibidas" con ?pestana=recibidas (CU40 V3).
- * Pendiente: CU30 – Buscar usuarios (agregar amigos desde acá) y CU07 – Mensajería entre dos usuarios.
+ * Arriba está "Buscar usuarios" (CU30), el camino para encontrar a quién agregar.
  */
 export function PantallaAmigos() {
   const { pestana: pestanaDelEnlace } = useLocalSearchParams<{ pestana?: string }>();
@@ -98,9 +98,15 @@ export function PantallaAmigos() {
   return (
     // Sin el borde inferior: lo cubre la barra de navegación (CU39)
     <SafeAreaView style={estilos.pantalla} edges={['top', 'left', 'right']}>
-      <Text style={estilos.titulo} accessibilityRole="header">
-        Amigos
-      </Text>
+      <View style={estilos.encabezado}>
+        <Text style={estilos.titulo} accessibilityRole="header">
+          Amigos
+        </Text>
+        {/* CU30 FP paso 1 */}
+        <View style={estilos.botonBuscar}>
+          <Boton texto="Buscar usuarios" variante="secundario" alPresionar={() => router.push('/buscar-usuarios')} />
+        </View>
+      </View>
 
       <View style={estilos.pestanas} accessibilityRole="tablist">
         {SECCIONES_DE_AMIGOS.map(({ seccion, etiqueta }) => {
@@ -383,6 +389,8 @@ const estilos = StyleSheet.create({
     fontSize: 26,
     color: colores.texto,
   },
+  encabezado: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingRight: 20 },
+  botonBuscar: { flexShrink: 0 },
   pestanas: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colores.borde, marginHorizontal: 20 },
   pestana: { flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 3, borderBottomColor: 'transparent' },
   pestanaActiva: { borderBottomColor: colores.primario },
