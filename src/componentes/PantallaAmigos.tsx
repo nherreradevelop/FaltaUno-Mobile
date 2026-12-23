@@ -17,13 +17,17 @@ import { refrescarAmigos, suscribirActualizacionDeAmigos } from '../comun/actual
 import {
   agregarPagina,
   clasificarErrorDeAmistad,
-  etiquetaDePestana,
+  etiquetaConPendientes,
   MENSAJES_AMIGOS,
-  PESTANAS_DE_AMIGOS,
+  PESTANAS_DE_SOLICITUDES,
   pestanaDesdeLaUrl,
   quitarDeLaLista,
+  SECCIONES_DE_AMIGOS,
+  seccionDePestana,
   TEXTO_CONFIRMAR_ELIMINAR,
   type PestanaDeAmigos,
+  type PestanaDeSolicitudes,
+  type SeccionDeAmigos,
 } from '../comun/mensajesAmigos';
 import { colores, fuentes } from '../comun/tema';
 import { Avatar } from './Avatar';
@@ -62,24 +66,33 @@ async function pedirPagina(pestana: PestanaDeAmigos, pagina: number) {
 
 /**
  * M – CU06 Gestionar lista de amigos: pantalla principal de la sección "Amigos" de la barra (CU39).
- * Amigos (A3), solicitudes recibidas (A1 y A2) y enviadas (A4), como pestañas. La notificación de solicitud recibida
- * abre "Recibidas" con ?pestana=recibidas (CU40 V3).
+ * Dos secciones, Amigos (A3) y Solicitudes, con las pestañas Recibidas (A1 y A2) y Enviadas (A4).
+ * La notificación de solicitud recibida abre "Recibidas" con ?pestana=recibidas (CU40 V3).
  * Pendiente: CU30 – Buscar usuarios (agregar amigos desde acá) y CU07 – Mensajería entre dos usuarios.
  */
 export function PantallaAmigos() {
   const { pestana: pestanaDelEnlace } = useLocalSearchParams<{ pestana?: string }>();
   const [pestanaActiva, setPestanaActiva] = useState<PestanaDeAmigos>(() => pestanaDesdeLaUrl(pestanaDelEnlace ?? null));
+  const seccionActiva = seccionDePestana(pestanaActiva);
   const recibidasPendientes = useSolicitudesRecibidas();
   const [aviso, setAviso] = useState<Aviso>(null);
+  /** Al volver a Solicitudes se abre la última pestaña que se miró ahí. */
+  const [ultimaDeSolicitudes, setUltimaDeSolicitudes] = useState<PestanaDeSolicitudes>('recibidas');
 
   // Si la pantalla ya estaba abierta y llega otra notificación de solicitud, se pasa a "Recibidas"
   useEffect(() => {
     if (pestanaDelEnlace) setPestanaActiva(pestanaDesdeLaUrl(pestanaDelEnlace));
   }, [pestanaDelEnlace]);
 
-  function elegirPestana(pestana: PestanaDeAmigos) {
+  function mostrar(pestana: PestanaDeAmigos) {
     setAviso(null);
     setPestanaActiva(pestana);
+  }
+
+  function elegirSeccion(seccion: SeccionDeAmigos) {
+    if (seccion === seccionActiva) return;
+    if (pestanaActiva !== 'amigos') setUltimaDeSolicitudes(pestanaActiva);
+    mostrar(seccion === 'amigos' ? 'amigos' : ultimaDeSolicitudes);
   }
 
   return (
@@ -90,23 +103,44 @@ export function PantallaAmigos() {
       </Text>
 
       <View style={estilos.pestanas} accessibilityRole="tablist">
-        {PESTANAS_DE_AMIGOS.map(({ pestana, etiqueta }) => {
-          const activa = pestana === pestanaActiva;
+        {SECCIONES_DE_AMIGOS.map(({ seccion, etiqueta }) => {
+          const activa = seccion === seccionActiva;
           return (
             <Pressable
-              key={pestana}
+              key={seccion}
               accessibilityRole="tab"
               accessibilityState={{ selected: activa }}
-              onPress={() => elegirPestana(pestana)}
+              onPress={() => elegirSeccion(seccion)}
               style={[estilos.pestana, activa ? estilos.pestanaActiva : null]}
             >
               <Text style={[estilos.textoPestana, activa ? estilos.textoPestanaActiva : null]}>
-                {etiquetaDePestana(pestana, etiqueta, recibidasPendientes)}
+                {etiquetaConPendientes(seccion, etiqueta, recibidasPendientes)}
               </Text>
             </Pressable>
           );
         })}
       </View>
+
+      {seccionActiva === 'solicitudes' ? (
+        <View style={estilos.pestanasSecundarias} accessibilityRole="tablist">
+          {PESTANAS_DE_SOLICITUDES.map(({ pestana, etiqueta }) => {
+            const activa = pestana === pestanaActiva;
+            return (
+              <Pressable
+                key={pestana}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: activa }}
+                onPress={() => mostrar(pestana)}
+                style={[estilos.pestanaSecundaria, activa ? estilos.pestanaSecundariaActiva : null]}
+              >
+                <Text style={[estilos.textoPestanaSecundaria, activa ? estilos.textoPestanaSecundariaActiva : null]}>
+                  {etiquetaConPendientes(pestana, etiqueta, recibidasPendientes)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
 
       {aviso ? (
         <Text
@@ -354,6 +388,20 @@ const estilos = StyleSheet.create({
   pestanaActiva: { borderBottomColor: colores.primario },
   textoPestana: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.textoSuave },
   textoPestanaActiva: { color: colores.primario },
+  // Pestañas dentro de Solicitudes, con forma de chip: seleccionada = fondo primarioClaro, borde primario, texto primarioOscuro
+  pestanasSecundarias: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingTop: 12 },
+  pestanaSecundaria: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: colores.borde,
+    borderRadius: 22,
+    backgroundColor: colores.superficie,
+  },
+  pestanaSecundariaActiva: { backgroundColor: colores.primarioClaro, borderColor: colores.primario },
+  textoPestanaSecundaria: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 14, color: colores.textoSuave },
+  textoPestanaSecundariaActiva: { color: colores.primarioOscuro },
   aviso: {
     marginHorizontal: 20,
     marginTop: 12,
