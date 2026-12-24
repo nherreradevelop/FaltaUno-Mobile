@@ -31,6 +31,7 @@ import { MENSAJES_VALORACION } from '../comun/valoraciones';
 import { Avatar } from './Avatar';
 import { IconoDeporte } from './IconoDeporte';
 import { Boton } from './Boton';
+import { BotonDeMensaje } from './BotonDeMensaje';
 import { BotonDeSilencio, useSilencioDeActividad, type SilencioDeActividad } from './BotonDeSilencio';
 import { EstrellasDeValoracion } from './EstrellasDeValoracion';
 import { DialogoDeRemocion } from './DialogoDeRemocion';
@@ -820,7 +821,7 @@ function PieDelDetalle({ actividad, pestanaActiva, participantes }: PropsPie) {
   }
   // Pendiente: CU16 (chat grupal) y CU34 (gastos y balances)
   if (definicion.casoDeUsoPendiente !== null) {
-    return <Text style={[estilos.textoSuave, estilos.pie]}>Disponible con el {definicion.casoDeUsoPendiente}.</Text>;
+    return <Text style={[estilos.textoSuave, estilos.pie]}>Disponible próximamente.</Text>;
   }
   return (
     <View style={estilos.pie}>
@@ -899,6 +900,7 @@ function FilaDeParticipante({ participante, puedeRemover, valoraciones, usuarioA
             alPresionar={() => alValorar({ id: usuario.id, nombre: usuario.nombre })}
           />
         ) : null}
+        {usuario && !esElUsuarioActual ? <BotonDeMensaje usuarioId={usuario.id} nombre={usuario.nombre} /> : null}
         {/* CU09 A1 paso 3 y CU31 paso 2. E3: nunca sobre el organizador. Una cuenta cerrada no se puede remover (decisión del equipo) */}
         {puedeRemover && !participante.esOrganizador && usuario !== null ? (
           <Pressable
@@ -913,9 +915,6 @@ function FilaDeParticipante({ participante, puedeRemover, valoraciones, usuarioA
           </Pressable>
         ) : null}
       </View>
-      {usuario && !esElUsuarioActual ? (
-        <Boton texto="Enviar mensaje" variante="secundario" alPresionar={() => router.push(`/mensajes/usuario/${usuario.id}`)} />
-      ) : null}
     </View>
   );
 }

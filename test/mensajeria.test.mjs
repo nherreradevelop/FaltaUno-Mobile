@@ -24,6 +24,69 @@ const { conectarActualizacionesMensajeria, suscribirMensajeria, refrescarMensaje
   await import('../src/comun/actualizacionesMensajeria.ts');
 const { guardarBorrador, obtenerBorrador, limpiarBorradores } = await import('../src/mensajeria/borradores.ts');
 
+const {
+  clasificarFalloDeEnvio,
+  debeMostrarContador,
+  etiquetaDelDia,
+  fechaDeConversacion,
+  filasDeMensajes,
+  MENSAJE_FALLO_DE_ENVIO,
+  resumenDelMensaje,
+} = await import('../src/mensajeria/presentacion.ts');
+
+describe('CU07 – cómo se muestran los mensajes', () => {
+  // Miércoles 23 de diciembre de 2026, 20:00 en Uruguay
+  const ahora = new Date('2026-12-23T23:00:00Z');
+  const mensaje = (id, enviadoEn, esPropio) => ({ id, enviadoEn, esPropio, contenido: id });
+
+  it('la fecha de la lista es corta y usa el calendario de Uruguay', () => {
+    assert.equal(fechaDeConversacion('2026-12-23T21:42:00Z', ahora), '18:42');
+    assert.equal(fechaDeConversacion('2026-12-23T02:30:00Z', ahora), 'Ayer'); // 23:30 del 22 en Uruguay
+    assert.equal(fechaDeConversacion('2026-12-21T15:00:00Z', ahora), 'Lunes');
+    assert.equal(fechaDeConversacion('2026-12-16T15:00:00Z', ahora), '16 dic'); // hace justo una semana
+  });
+  it('los separadores dicen Hoy, Ayer o el día completo', () => {
+    assert.equal(etiquetaDelDia('2026-12-23T15:00:00Z', ahora), 'Hoy');
+    assert.equal(etiquetaDelDia('2026-12-22T15:00:00Z', ahora), 'Ayer');
+    assert.equal(etiquetaDelDia('2026-12-21T15:00:00Z', ahora), 'Lunes 21 de diciembre');
+  });
+  it('un separador por día y la hora solo al cerrar cada tanda de la misma persona', () => {
+    const filas = filasDeMensajes(
+      [
+        mensaje('a', '2026-12-22T15:00:00Z', false),
+        mensaje('b', '2026-12-23T15:00:00Z', false),
+        mensaje('c', '2026-12-23T15:01:00Z', false),
+        mensaje('d', '2026-12-23T15:02:00Z', true),
+      ],
+      ahora,
+    );
+    assert.deepEqual(
+      filas.map(({ separador }) => separador),
+      ['Ayer', 'Hoy', null, null],
+    );
+    assert.deepEqual(
+      filas.map(({ cierraTanda }) => cierraTanda),
+      [true, false, true, true],
+    );
+  });
+  it('el resumen distingue los mensajes propios y el contador aparece cerca del máximo', () => {
+    assert.equal(resumenDelMensaje(mensaje('hola', '', true)), 'Vos: hola');
+    assert.equal(resumenDelMensaje(mensaje('hola', '', false)), 'hola');
+    assert.equal(resumenDelMensaje(null), '');
+    assert.equal(debeMostrarContador(2000, 2200), false);
+    assert.equal(debeMostrarContador(2001, 2200), true);
+  });
+  it('ER1: una falla técnica se puede reintentar; un rechazo de la API muestra su motivo', () => {
+    const errorApi = (estado, texto) => Object.assign(new Error(texto), { estado });
+    for (const error of [errorApi(500, 'x'), errorApi(0, 'x'), new Error('x')])
+      assert.deepEqual(clasificarFalloDeEnvio(error), { mensaje: MENSAJE_FALLO_DE_ENVIO, sePuedeReintentar: true });
+    assert.deepEqual(clasificarFalloDeEnvio(errorApi(403, 'No admite mensajes.')), {
+      mensaje: 'No admite mensajes.',
+      sePuedeReintentar: false,
+    });
+  });
+});
+
 describe('CU07 – contrato y recuperación de los clientes', () => {
   it('respuesta HTTP y evento repetido no duplican mensajes; vence exactamente en su fecha', () => {
     const mensaje = { id: 'uno', secuencia: 1, venceEn: '2027-02-28T12:00:00Z' };

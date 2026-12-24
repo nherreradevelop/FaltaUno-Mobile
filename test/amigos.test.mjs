@@ -17,7 +17,7 @@ registerHooks({
 const {
   agregarPagina,
   clasificarErrorDeAmistad,
-  etiquetaConPendientes,
+  filtrarPorNombre,
   MENSAJES_AMIGOS,
   opcionDeAmistad,
   pestanaDesdeLaUrl,
@@ -105,12 +105,11 @@ describe('CU06 – Gestionar lista de amigos (mobile)', () => {
     assert.equal(seccionDePestana('enviadas'), 'solicitudes');
   });
 
-  it('RN9: Solicitudes y Recibidas muestran cuántas hay pendientes; Amigos y Enviadas no', () => {
-    assert.equal(etiquetaConPendientes('solicitudes', 'Solicitudes', 3), 'Solicitudes (3)');
-    assert.equal(etiquetaConPendientes('recibidas', 'Recibidas', 3), 'Recibidas (3)');
-    assert.equal(etiquetaConPendientes('recibidas', 'Recibidas', 0), 'Recibidas');
-    assert.equal(etiquetaConPendientes('amigos', 'Amigos', 3), 'Amigos');
-    assert.equal(etiquetaConPendientes('enviadas', 'Enviadas', 3), 'Enviadas');
+  it('A3: "Buscar en tus amigos" no distingue mayúsculas ni tildes; sin texto están todos', () => {
+    const lista = [{ usuario: { nombre: 'Sofía Rodríguez' } }, { usuario: { nombre: 'Bruno Cabrera' } }];
+    assert.deepEqual(filtrarPorNombre(lista, ' SOFIA '), [lista[0]]);
+    assert.deepEqual(filtrarPorNombre(lista, 'xx'), []);
+    assert.deepEqual(filtrarPorNombre(lista, ''), lista);
   });
 
   it('CU40 V3: la notificación de solicitud recibida lleva a la pestaña Recibidas', () => {

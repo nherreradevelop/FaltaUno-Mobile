@@ -4,7 +4,8 @@ import { SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ActividadPropia } from '../../../../src/api/tipos';
 import { Boton } from '../../../../src/componentes/Boton';
-import { EtiquetaFaltan, LugaresDeActividad } from '../../../../src/componentes/CuposDeActividad';
+import { LugaresDeActividad } from '../../../../src/componentes/CuposDeActividad';
+import { CabeceraDeTarjeta, FechaYLugar } from '../../../../src/componentes/DatosDeActividad';
 import { EsqueletoDeActividades } from '../../../../src/componentes/EsqueletoDeActividades';
 import { MENSAJE_SIN_INICIADAS, MENSAJE_SIN_PROXIMAS } from '../../../../src/comun/misActividades';
 import { esHoyEnUruguay, formatearFechaHoraCorta } from '../../../../src/comun/formato';
@@ -114,25 +115,27 @@ function PieDeSeccion({ lista, mensajeVacio }: { lista: ListaDeMisActividades; m
 }
 
 function TarjetaDeMiActividad({ actividad }: { actividad: ActividadPropia }) {
+  const esIniciada = actividad.estado === 'iniciada';
   return (
     <View style={estilos.tarjeta}>
-      <View style={estilos.etiquetas}>
-        <Text style={estilos.etiqueta}>{actividad.estado === 'programada' ? 'Programada' : 'Iniciada'}</Text>
-        {esHoyEnUruguay(actividad.fechaHoraInicio) && <Text style={[estilos.etiqueta, estilos.hoy]}>es hoy!</Text>}
-        {actividad.esOrganizador && <Text style={estilos.etiqueta}>Organizada por vos</Text>}
-        <EtiquetaFaltan cuposLibres={actividad.cuposLibres} />
-      </View>
-      <Text style={estilos.nombre} accessibilityRole="header">
+      {/* Glosario: solo una actividad Programada admite incorporaciones; ya iniciada no "falta" nadie */}
+      <CabeceraDeTarjeta deporte={actividad.deporte} cuposLibres={esIniciada ? null : actividad.cuposLibres} />
+      <Text style={estilos.nombre} numberOfLines={2} accessibilityRole="header">
         {actividad.nombre}
       </Text>
-      <Text style={estilos.subtitulo}>
-        {actividad.deporte.nombre} · {actividad.departamento}
-      </Text>
-      <Text style={estilos.texto}>Inicio: {formatearFechaHoraCorta(actividad.fechaHoraInicio)}</Text>
-      {actividad.fechaLimiteGastos ? (
-        <Text style={estilos.texto}>
-          Fecha límite para gastos y pagos: {formatearFechaHoraCorta(actividad.fechaLimiteGastos)}
+      <FechaYLugar fechaHoraInicio={actividad.fechaHoraInicio} departamento={actividad.departamento} />
+      <View style={estilos.etiquetas}>
+        <Text style={[estilos.etiqueta, esIniciada ? estilos.iniciada : estilos.programada]}>
+          {esIniciada ? 'Iniciada' : 'Programada'}
         </Text>
+        {esHoyEnUruguay(actividad.fechaHoraInicio) && <Text style={[estilos.etiqueta, estilos.hoy]}>es hoy!</Text>}
+        {actividad.esOrganizador && <Text style={[estilos.etiqueta, estilos.organizador]}>Organizada por vos</Text>}
+      </View>
+      {actividad.fechaLimiteGastos ? (
+        <View style={estilos.limite}>
+          <Text style={estilos.tituloLimite}>Fecha límite para gastos y pagos</Text>
+          <Text style={estilos.fechaLimite}>{formatearFechaHoraCorta(actividad.fechaLimiteGastos)}</Text>
+        </View>
       ) : null}
       <LugaresDeActividad cupoMaximo={actividad.cupoMaximo} cuposOcupados={actividad.cuposOcupados} />
       <Boton texto="Ver detalle" variante="secundario" alPresionar={() => router.push(`/actividades/${actividad.id}`)} />
@@ -161,13 +164,21 @@ const estilos = StyleSheet.create({
   etiqueta: {
     backgroundColor: colores.primarioClaro,
     color: colores.primarioOscuro,
-    borderRadius: 12,
+    borderRadius: 14,
+    overflow: 'hidden',
     paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingVertical: 4,
+    fontSize: 14,
     fontFamily: fuentes.texto,
     fontWeight: '600',
   },
+  programada: { backgroundColor: colores.exitoSuave, color: colores.exito },
+  iniciada: { backgroundColor: colores.advertenciaSuave, color: colores.advertencia },
   hoy: { backgroundColor: colores.exitoSuave, color: colores.exito },
+  organizador: { backgroundColor: colores.acentoSuave, color: colores.acentoTexto },
+  limite: { gap: 2 },
+  tituloLimite: { fontFamily: fuentes.texto, fontSize: 13, color: colores.textoSuave },
+  fechaLimite: { fontFamily: fuentes.texto, fontSize: 15, fontWeight: '700', color: colores.texto },
   pie: { gap: 16 },
   error: { backgroundColor: colores.errorFondo, borderRadius: 16, padding: 18, gap: 12 },
   textoError: { fontFamily: fuentes.texto, fontSize: 16, color: colores.error },

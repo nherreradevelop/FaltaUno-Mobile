@@ -27,6 +27,7 @@ import {
 import { colores, fuentes } from '../comun/tema';
 import { Avatar } from './Avatar';
 import { Boton } from './Boton';
+import { BotonDeMensaje } from './BotonDeMensaje';
 import { BotonCerrarSesion } from './BotonCerrarSesion';
 import { BotonVolver } from './TituloConVolver';
 
@@ -209,9 +210,13 @@ function DatosDelPerfil({ perfil }: { perfil: Perfil }) {
       {perfil.esPropio ? <BotonCerrarSesion /> : null}
 
       {/* CU04 V4 A1 paso 3: opción de amistad según la relación (CU06 RN6) y mensaje privado (CU07) */}
-      {!perfil.esPropio ? <OpcionDeAmistad perfil={perfil} /> : null}
       {!perfil.esPropio ? (
-        <Boton texto="Enviar mensaje" variante="secundario" alPresionar={() => router.push(`/mensajes/usuario/${perfil.id}`)} />
+        <View style={estilos.accionesDeOtro}>
+          <View style={estilos.opcionDeAmistad}>
+            <OpcionDeAmistad perfil={perfil} />
+          </View>
+          <BotonDeMensaje usuarioId={perfil.id} nombre={perfil.nombre} />
+        </View>
       ) : null}
 
       {perfil.esPropio ? <Text style={estilos.subtitulo}>Actividades en las que participé</Text> : null}
@@ -406,6 +411,8 @@ const estilos = StyleSheet.create({
   },
   etiquetaArchivada: { backgroundColor: colores.exitoSuave, color: colores.exito },
   etiquetaCancelada: { backgroundColor: colores.errorFondo, color: colores.error },
+  accionesDeOtro: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  opcionDeAmistad: { flex: 1 },
   amistad: { gap: 10 },
   filaAmistad: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   textoAmistad: { fontFamily: fuentes.texto, fontWeight: '600', fontSize: 15, color: colores.texto },

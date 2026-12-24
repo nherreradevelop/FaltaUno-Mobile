@@ -36,18 +36,19 @@ export function seccionDePestana(pestana: PestanaDeAmigos): SeccionDeAmigos {
   return 'solicitudes';
 }
 
-/**
- * Título de la sección Solicitudes y de la pestaña Recibidas con la cantidad pendiente (CU06 RN9),
- * para verla sin tener que abrirlas.
- */
-export function etiquetaConPendientes(
-  clave: SeccionDeAmigos | PestanaDeAmigos,
-  etiqueta: string,
-  recibidasPendientes: number,
-): string {
-  const muestraPendientes = clave === 'solicitudes' || clave === 'recibidas';
-  if (muestraPendientes && recibidasPendientes > 0) return `${etiqueta} (${recibidasPendientes})`;
-  return etiqueta;
+/** Compara nombres sin distinguir mayúsculas ni tildes: "sofia" encuentra a "Sofía". */
+function normalizar(texto: string): string {
+  return texto
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+/** "Buscar en tus amigos": los que tienen el texto en el nombre. Sin texto, todos. */
+export function filtrarPorNombre<T extends { usuario: { nombre: string } }>(lista: T[], texto: string): T[] {
+  const buscado = normalizar(texto);
+  return lista.filter(({ usuario }) => normalizar(usuario.nombre).includes(buscado));
 }
 
 /** Textos al usuario (CU06 V2). Los que la ficha no fija se acordaron al implementar. */
@@ -57,6 +58,7 @@ export const MENSAJES_AMIGOS = {
     recibidas: 'No tenés solicitudes de amistad pendientes.',
     enviadas: 'No tenés solicitudes enviadas sin responder.',
   } satisfies Record<PestanaDeAmigos, string>,
+  sinCoincidencias: 'No encontramos a nadie con ese nombre entre tus amigos.',
   errorAlCargar: 'No pudimos cargar la lista. Probá de nuevo.',
   // ER1: la operación no pudo completarse y el usuario puede intentar nuevamente
   errorAlOperar: 'No pudimos completar la operación. Probá de nuevo.',
@@ -65,7 +67,8 @@ export const MENSAJES_AMIGOS = {
   solicitudRechazada: (nombre: string) => `Rechazaste la solicitud de ${nombre}.`, // A2
   solicitudCancelada: (nombre: string) => `Cancelaste la solicitud a ${nombre}.`, // A4
   amigoEliminado: (nombre: string) => `${nombre} ya no está en tus amigos.`, // A3
-  confirmarEliminar: (nombre: string) => `¿Eliminar a ${nombre} de tus amigos? Van a dejar de figurar como amigos para los dos.`, // A3 paso 3
+  confirmarEliminar: (nombre: string) => `¿Eliminar a ${nombre} de tus amigos?`, // A3 paso 3
+  detalleDeEliminar: 'Van a dejar de figurar como amigos para los dos.', // A3 paso 3
   quiereSerTuAmigo: (nombre: string) => `${nombre} quiere ser tu amigo`, // RN6
 } as const;
 

@@ -121,6 +121,7 @@ export default function PantallaExplorar() {
 
   // Mismo objeto mientras no cambien los filtros, para que la lista no vuelva a pedir lo mismo
   const filtrosDeBusqueda = filtrosSesion.filtros;
+  const noSePuedeBuscar = filtrosSesion.filtros === null && filtrosSesion.error !== null;
 
   if (!sesion) {
     return null;
@@ -177,9 +178,8 @@ export default function PantallaExplorar() {
           alCambiar={aplicarFiltros}
           alAbrirMasFiltros={() => setPanelVisible(true)}
         />
-      ) : (
-        <Text style={estilos.cargando}>Cargando tus filtros…</Text>
-      )}
+      ) : null}
+      {!filtrosSesion.filtros && !filtrosSesion.error ? <Text style={estilos.cargando}>Cargando tus filtros…</Text> : null}
 
       {aviso ? (
         <Text style={estilos.avisoInfo} accessibilityRole="alert">
@@ -201,13 +201,15 @@ export default function PantallaExplorar() {
         </View>
       ) : null}
 
-      {ubicacion === undefined ? (
+      {/* Sin filtros no se busca nada: se ve solo el error con "Reintentar", no una carga que nunca termina */}
+      {!noSePuedeBuscar && ubicacion === undefined ? (
         <View style={estilos.esqueleto}>
           <EsqueletoDeActividades cantidad={3} />
         </View>
-      ) : (
+      ) : null}
+      {!noSePuedeBuscar && ubicacion !== undefined ? (
         <ResultadosDeBusqueda filtros={filtrosDeBusqueda} ubicacion={ubicacion} />
-      )}
+      ) : null}
 
       <PanelDeFiltros
         visible={panelVisible}
