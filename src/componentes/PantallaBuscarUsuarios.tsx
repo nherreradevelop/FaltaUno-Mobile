@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { listarDeportes } from '../api/deportes';
@@ -10,6 +10,7 @@ import { agregarPagina } from '../comun/mensajesAmigos';
 import {
   alternarDeporte,
   errorDelTextoDeBusqueda,
+  ESPERA_DE_BUSQUEDA_MS,
   etiquetaDeRelacion,
   MENSAJES_BUSQUEDA,
   mensajeSinResultados,
@@ -17,8 +18,8 @@ import {
 } from '../comun/mensajesBusquedaUsuarios';
 import { colores, fuentes } from '../comun/tema';
 import { Avatar } from './Avatar';
+import { BarraDeBusqueda } from './BarraDeBusqueda';
 import { Boton } from './Boton';
-import { Campo } from './Campo';
 import { Chip } from './FiltrosRapidos';
 import { TituloConVolver } from './TituloConVolver';
 
@@ -42,20 +43,28 @@ interface Busqueda {
 }
 
 /**
- * M – CU30 Buscar usuarios, dentro de la sección Amigos. Al abrir un resultado (A2) el perfil se apila encima:
+ * M – CU30 Buscar usuarios, dentro de la sección Amigos: busca mientras se escribe. Al abrir un resultado (A2) el perfil se apila encima:
  * con "Atrás" se vuelve a esta pantalla con la misma búsqueda.
  */
 export function PantallaBuscarUsuarios() {
   const [texto, setTexto] = useState('');
-  const [errorDelCampo, setErrorDelCampo] = useState<string | undefined>(undefined);
+  const [errorDelCampo, setErrorDelCampo] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState<Busqueda | null>(null);
   const [estado, setEstado] = useState<EstadoBusqueda>({ tipo: 'sinBuscar' });
   const [intento, setIntento] = useState(0);
+  /** Cambia con cada búsqueda: un "ver más" de la anterior no se mezcla con los resultados nuevos. */
+  const numeroDeBusqueda = useRef(0);
 
   // FP pasos 6 y 7, A1 paso 2: cada búsqueda o cambio de deportes vuelve a pedir la primera página
   useEffect(() => {
     if (busqueda === null) return;
+    // Con el texto borrado se vuelve al inicio, pero se conservan los deportes elegidos
+    if (busqueda.texto === '') {
+      setEstado({ tipo: 'sinBuscar' });
+      return;
+    }
     let vigente = true;
+    numeroDeBusqueda.current += 1;
     setEstado({ tipo: 'cargando' });
     buscarUsuarios(busqueda.texto, busqueda.deportes, 1)
       .then(({ usuarios, hayMas }) => {
@@ -70,12 +79,29 @@ export function PantallaBuscarUsuarios() {
     };
   }, [busqueda, intento]);
 
-  /** FP paso 4: confirmar con el botón o con la tecla de búsqueda del teclado. */
+  const confirmar = useCallback((nuevoTexto: string) => {
+    setBusqueda((anterior) => ({ texto: nuevoTexto, deportes: anterior?.deportes ?? [] }));
+  }, []);
+
+  // FP pasos 3 a 5: con una pausa al escribir se busca solo; con menos letras que el mínimo se vuelve al inicio
+  const textoBuscado = busqueda?.texto ?? '';
+  useEffect(() => {
+    const escrito = errorDelTextoDeBusqueda(texto) === null ? texto.trim() : '';
+    if (escrito === textoBuscado) return;
+    const temporizador = setTimeout(() => confirmar(escrito), ESPERA_DE_BUSQUEDA_MS);
+    return () => clearTimeout(temporizador);
+  }, [texto, textoBuscado, confirmar]);
+
+  function cambiarTexto(nuevoTexto: string) {
+    setErrorDelCampo(null);
+    setTexto(nuevoTexto);
+  }
+
+  /** FP paso 4: con la tecla de búsqueda del teclado se busca sin esperar la pausa. */
   function buscar() {
     const error = errorDelTextoDeBusqueda(texto);
-    setErrorDelCampo(error ?? undefined);
-    if (error !== null) return;
-    setBusqueda((anterior) => ({ texto: texto.trim(), deportes: anterior?.deportes ?? [] }));
+    setErrorDelCampo(error);
+    if (error === null && texto.trim() !== textoBuscado) confirmar(texto.trim());
   }
 
   /** A1 paso 1. */
@@ -85,9 +111,11 @@ export function PantallaBuscarUsuarios() {
 
   const verMas = useCallback(async () => {
     if (estado.tipo !== 'listo' || !estado.hayMas || estado.cargandoMas || busqueda === null) return;
+    const numero = numeroDeBusqueda.current;
     setEstado({ ...estado, cargandoMas: true, errorAlVerMas: false });
     try {
       const siguiente = await buscarUsuarios(busqueda.texto, busqueda.deportes, estado.pagina + 1);
+      if (numero !== numeroDeBusqueda.current) return;
       setEstado((anterior) =>
         anterior.tipo === 'listo'
           ? {
@@ -100,6 +128,7 @@ export function PantallaBuscarUsuarios() {
           : anterior,
       );
     } catch {
+      if (numero !== numeroDeBusqueda.current) return;
       setEstado((anterior) => (anterior.tipo === 'listo' ? { ...anterior, cargandoMas: false, errorAlVerMas: true } : anterior));
     }
   }, [estado, busqueda]);
@@ -107,19 +136,21 @@ export function PantallaBuscarUsuarios() {
   const encabezado = (
     <View style={estilos.encabezado}>
       {/* FP paso 2 */}
-      <Campo
-        etiqueta="Nombre"
-        value={texto}
-        onChangeText={setTexto}
-        placeholder="Por ejemplo, Ana"
-        autoCapitalize="words"
-        autoCorrect={false}
-        returnKeyType="search"
-        onSubmitEditing={buscar}
-        error={errorDelCampo}
+      <BarraDeBusqueda
+        texto={texto}
+        etiqueta="Buscar por nombre"
+        alCambiar={cambiarTexto}
+        alConfirmar={buscar}
+        conError={errorDelCampo !== null}
       />
-      <Boton texto="Buscar" alPresionar={buscar} cargando={estado.tipo === 'cargando'} />
-      {busqueda !== null ? <FiltroDeDeportes elegidos={busqueda.deportes} alCambiar={cambiarDeporte} /> : null}
+      {errorDelCampo !== null ? (
+        <Text style={estilos.errorDelCampo} accessibilityRole="alert">
+          {errorDelCampo}
+        </Text>
+      ) : null}
+      {busqueda !== null && busqueda.texto !== '' ? (
+        <FiltroDeDeportes elegidos={busqueda.deportes} alCambiar={cambiarDeporte} />
+      ) : null}
     </View>
   );
 
@@ -270,6 +301,7 @@ const estilos = StyleSheet.create({
   titulo: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 8 },
   contenido: { paddingHorizontal: 20, paddingBottom: 32 },
   encabezado: { gap: 12, paddingBottom: 8 },
+  errorDelCampo: { fontFamily: fuentes.texto, fontSize: 13, color: colores.error },
   filtro: { gap: 6 },
   etiquetaFiltro: { fontFamily: fuentes.texto, fontSize: 14, color: colores.textoSuave },
   chips: { gap: 8, paddingRight: 8 },

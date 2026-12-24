@@ -1,81 +1,45 @@
 import { router, useLocalSearchParams, useScrollToTop } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  aceptarSolicitud,
-  cancelarSolicitud,
-  eliminarAmigo,
-  obtenerAmigos,
-  obtenerSolicitudesEnviadas,
-  obtenerSolicitudesRecibidas,
-  rechazarSolicitud,
-  type UsuarioDeLaLista,
-} from '../api/amigos';
+import { ErrorDeLista } from '../amigos/EstadosDeLista';
+import { OpcionesDeAmigo } from '../amigos/OpcionesDeAmigo';
 import { useSolicitudesRecibidas } from '../amigos/ProveedorAmigos';
-import { refrescarAmigos, suscribirActualizacionDeAmigos } from '../comun/actualizacionesAmigos';
+import { useListaDeAmigos, type AvisoDeAmigos, type ElementoDeAmigos, type ListaDeAmigos } from '../amigos/useListaDeAmigos';
+import { aceptarSolicitud, cancelarSolicitud, eliminarAmigo, rechazarSolicitud } from '../api/amigos';
+import { formatearMes } from '../comun/formato';
 import {
-  agregarPagina,
-  clasificarErrorDeAmistad,
-  etiquetaConPendientes,
+  filtrarPorNombre,
   MENSAJES_AMIGOS,
   PESTANAS_DE_SOLICITUDES,
   pestanaDesdeLaUrl,
-  quitarDeLaLista,
   SECCIONES_DE_AMIGOS,
   seccionDePestana,
-  TEXTO_CONFIRMAR_ELIMINAR,
   type PestanaDeAmigos,
   type PestanaDeSolicitudes,
   type SeccionDeAmigos,
 } from '../comun/mensajesAmigos';
 import { colores, fuentes } from '../comun/tema';
+import { haceCuanto } from '../notificaciones/notificaciones';
 import { Avatar } from './Avatar';
-import { Boton } from './Boton';
+import { BarraDeBusqueda } from './BarraDeBusqueda';
+import { BotonDeMensaje } from './BotonDeMensaje';
+import { BotonDeRenglon } from './BotonDeRenglon';
+import { BotonRedondo } from './BotonRedondo';
 
-/** Un renglón de cualquiera de las tres listas: el otro usuario y, en las solicitudes, su id. */
-interface Elemento {
-  clave: string;
-  usuario: UsuarioDeLaLista;
-  solicitudId: string | null;
-}
-
-type EstadoLista =
-  | { tipo: 'cargando' }
-  | { tipo: 'error' }
-  | { tipo: 'listo'; elementos: Elemento[]; pagina: number; hayMas: boolean; cargandoMas: boolean };
-
-type Aviso = { tipo: 'exito' | 'error'; mensaje: string } | null;
-
-/** Pide una página de la pestaña y la convierte en renglones. */
-async function pedirPagina(pestana: PestanaDeAmigos, pagina: number) {
-  if (pestana === 'amigos') {
-    const respuesta = await obtenerAmigos(pagina);
-    const elementos = respuesta.amigos.map((amigo) => ({ clave: amigo.usuario.id, usuario: amigo.usuario, solicitudId: null }));
-    return { elementos, hayMas: respuesta.hayMas };
-  }
-  const respuesta =
-    pestana === 'recibidas' ? await obtenerSolicitudesRecibidas(pagina) : await obtenerSolicitudesEnviadas(pagina);
-  const elementos = respuesta.solicitudes.map((solicitud) => ({
-    clave: solicitud.id,
-    usuario: solicitud.usuario,
-    solicitudId: solicitud.id,
-  }));
-  return { elementos, hayMas: respuesta.hayMas };
-}
+type AlAvisar = (aviso: AvisoDeAmigos) => void;
 
 /**
  * M – CU06 Gestionar lista de amigos: pantalla principal de la sección "Amigos" de la barra (CU39).
  * Dos secciones, Amigos (A3) y Solicitudes, con las pestañas Recibidas (A1 y A2) y Enviadas (A4).
  * La notificación de solicitud recibida abre "Recibidas" con ?pestana=recibidas (CU40 V3).
- * Arriba está "Buscar usuarios" (CU30), el camino para encontrar a quién agregar.
+ * El botón de arriba lleva a buscar usuarios (CU30), el camino para encontrar a quién agregar.
  */
 export function PantallaAmigos() {
   const { pestana: pestanaDelEnlace } = useLocalSearchParams<{ pestana?: string }>();
   const [pestanaActiva, setPestanaActiva] = useState<PestanaDeAmigos>(() => pestanaDesdeLaUrl(pestanaDelEnlace ?? null));
-  const seccionActiva = seccionDePestana(pestanaActiva);
   const recibidasPendientes = useSolicitudesRecibidas();
-  const [aviso, setAviso] = useState<Aviso>(null);
+  const [aviso, setAviso] = useState<AvisoDeAmigos>(null);
   /** Al volver a Solicitudes se abre la última pestaña que se miró ahí. */
   const [ultimaDeSolicitudes, setUltimaDeSolicitudes] = useState<PestanaDeSolicitudes>('recibidas');
 
@@ -90,7 +54,7 @@ export function PantallaAmigos() {
   }
 
   function elegirSeccion(seccion: SeccionDeAmigos) {
-    if (seccion === seccionActiva) return;
+    if (seccion === seccionDePestana(pestanaActiva)) return;
     if (pestanaActiva !== 'amigos') setUltimaDeSolicitudes(pestanaActiva);
     mostrar(seccion === 'amigos' ? 'amigos' : ultimaDeSolicitudes);
   }
@@ -103,50 +67,26 @@ export function PantallaAmigos() {
           Amigos
         </Text>
         {/* CU30 FP paso 1 */}
-        <View style={estilos.botonBuscar}>
-          <Boton texto="Buscar usuarios" variante="secundario" alPresionar={() => router.push('/buscar-usuarios')} />
-        </View>
+        <BotonRedondo
+          icono="person-add-outline"
+          variante="suave"
+          etiqueta="Agregar amigos"
+          alPresionar={() => router.push('/buscar-usuarios')}
+        />
       </View>
 
       <View style={estilos.pestanas} accessibilityRole="tablist">
-        {SECCIONES_DE_AMIGOS.map(({ seccion, etiqueta }) => {
-          const activa = seccion === seccionActiva;
-          return (
-            <Pressable
-              key={seccion}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: activa }}
-              onPress={() => elegirSeccion(seccion)}
-              style={[estilos.pestana, activa ? estilos.pestanaActiva : null]}
-            >
-              <Text style={[estilos.textoPestana, activa ? estilos.textoPestanaActiva : null]}>
-                {etiquetaConPendientes(seccion, etiqueta, recibidasPendientes)}
-              </Text>
-            </Pressable>
-          );
-        })}
+        {SECCIONES_DE_AMIGOS.map(({ seccion, etiqueta }) => (
+          <Pestana
+            key={seccion}
+            etiqueta={etiqueta}
+            pendientes={seccion === 'solicitudes' ? recibidasPendientes : 0}
+            activa={seccion === seccionDePestana(pestanaActiva)}
+            forma="linea"
+            alPresionar={() => elegirSeccion(seccion)}
+          />
+        ))}
       </View>
-
-      {seccionActiva === 'solicitudes' ? (
-        <View style={estilos.pestanasSecundarias} accessibilityRole="tablist">
-          {PESTANAS_DE_SOLICITUDES.map(({ pestana, etiqueta }) => {
-            const activa = pestana === pestanaActiva;
-            return (
-              <Pressable
-                key={pestana}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: activa }}
-                onPress={() => mostrar(pestana)}
-                style={[estilos.pestanaSecundaria, activa ? estilos.pestanaSecundariaActiva : null]}
-              >
-                <Text style={[estilos.textoPestanaSecundaria, activa ? estilos.textoPestanaSecundariaActiva : null]}>
-                  {etiquetaConPendientes(pestana, etiqueta, recibidasPendientes)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
 
       {aviso ? (
         <Text
@@ -158,258 +98,294 @@ export function PantallaAmigos() {
         </Text>
       ) : null}
 
-      {/* key: al cambiar de pestaña la lista arranca de cero */}
-      <ListaDeLaPestana key={pestanaActiva} pestana={pestanaActiva} alAvisar={setAviso} />
+      {pestanaActiva === 'amigos' ? (
+        <SeccionAmigos alAvisar={setAviso} />
+      ) : (
+        <>
+          <View style={estilos.selector} accessibilityRole="tablist">
+            {PESTANAS_DE_SOLICITUDES.map(({ pestana, etiqueta }) => (
+              <Pestana
+                key={pestana}
+                etiqueta={etiqueta}
+                pendientes={pestana === 'recibidas' ? recibidasPendientes : 0}
+                activa={pestana === pestanaActiva}
+                forma="pildora"
+                alPresionar={() => mostrar(pestana)}
+              />
+            ))}
+          </View>
+          {/* key: al cambiar de pestaña la lista arranca de cero */}
+          <SeccionSolicitudes key={pestanaActiva} pestana={pestanaActiva} alAvisar={setAviso} />
+        </>
+      )}
     </SafeAreaView>
   );
 }
 
-function ListaDeLaPestana({ pestana, alAvisar }: { pestana: PestanaDeAmigos; alAvisar: (aviso: Aviso) => void }) {
-  const lista = useRef<FlatList<Elemento>>(null);
-  // CU39 A1 paso 2: tocar "Amigos" en la barra estando en esta pantalla sube la lista al inicio
-  useScrollToTop(lista);
-  const [estado, setEstado] = useState<EstadoLista>({ tipo: 'cargando' });
-  /** Renglón con una operación en curso: sus botones quedan deshabilitados (RNF-10). */
-  const [ocupado, setOcupado] = useState<string | null>(null);
+interface PropsPestana {
+  etiqueta: string;
+  /** RN9: solicitudes recibidas sin responder; con cero no se muestra. */
+  pendientes: number;
+  activa: boolean;
+  forma: 'linea' | 'pildora';
+  alPresionar: () => void;
+}
 
-  const cargarPrimeraPagina = useCallback(() => {
-    let vigente = true;
-    pedirPagina(pestana, 1)
-      .then(({ elementos, hayMas }) => {
-        if (vigente) setEstado({ tipo: 'listo', elementos, pagina: 1, hayMas, cargandoMas: false });
-      })
-      .catch(() => {
-        // Si ya había una lista, se conserva: el error de un refresco en segundo plano no la borra
-        if (vigente) setEstado((anterior) => (anterior.tipo === 'listo' ? anterior : { tipo: 'error' }));
-      });
-    return () => {
-      vigente = false;
-    };
-  }, [pestana]);
+function Pestana({ etiqueta, pendientes, activa, forma, alPresionar }: PropsPestana) {
+  const esLinea = forma === 'linea';
+  const estiloActiva = esLinea ? estilos.lineaActiva : estilos.pildoraActiva;
+  const textoActivo = esLinea ? estilos.textoLineaActiva : estilos.textoPildoraActiva;
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityLabel={pendientes > 0 ? `${etiqueta}, ${pendientes} pendientes` : etiqueta}
+      accessibilityState={{ selected: activa }}
+      onPress={alPresionar}
+      style={[estilos.pestana, esLinea ? estilos.linea : estilos.pildora, activa ? estiloActiva : null]}
+    >
+      <Text style={[estilos.textoPestana, activa ? textoActivo : null]}>{etiqueta}</Text>
+      {pendientes > 0 ? (
+        <View style={estilos.indicador}>
+          <Text style={estilos.textoIndicador}>{pendientes}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
 
-  useEffect(() => cargarPrimeraPagina(), [cargarPrimeraPagina]);
+/** A3: los amigos, con su búsqueda por nombre. */
+function SeccionAmigos({ alAvisar }: { alAvisar: AlAvisar }) {
+  const lista = useListaDeAmigos('amigos', alAvisar);
+  const [busqueda, setBusqueda] = useState('');
+  const [conOpciones, setConOpciones] = useState<ElementoDeAmigos | null>(null);
+  const { estado } = lista;
+  const estaBuscando = busqueda.trim() !== '';
+  useTraerTodosAlBuscar(lista, estaBuscando);
 
-  // A1 paso 7: cuando otro usuario acepta, envía, cancela o elimina, la lista se actualiza sola
-  useEffect(() => suscribirActualizacionDeAmigos(cargarPrimeraPagina), [cargarPrimeraPagina]);
+  const encontrados = estado.tipo === 'listo' ? filtrarPorNombre(estado.elementos, busqueda) : [];
+  const buscaEnLoQueFalta = estado.tipo === 'listo' && estado.hayMas && !estado.errorAlVerMas;
+  const textoVacio = estaBuscando ? MENSAJES_AMIGOS.sinCoincidencias : MENSAJES_AMIGOS.vacio.amigos;
 
-  function reintentar() {
-    setEstado({ tipo: 'cargando' });
-    cargarPrimeraPagina();
-  }
-
-  async function verMas() {
-    if (estado.tipo !== 'listo' || estado.cargandoMas || !estado.hayMas) return;
-    setEstado({ ...estado, cargandoMas: true });
-    try {
-      const siguiente = await pedirPagina(pestana, estado.pagina + 1);
-      setEstado((anterior) =>
-        anterior.tipo === 'listo'
-          ? {
-              tipo: 'listo',
-              elementos: agregarPagina(anterior.elementos, siguiente.elementos, (elemento) => elemento.clave),
-              pagina: anterior.pagina + 1,
-              hayMas: siguiente.hayMas,
-              cargandoMas: false,
-            }
-          : anterior,
-      );
-    } catch {
-      setEstado((anterior) => (anterior.tipo === 'listo' ? { ...anterior, cargandoMas: false } : anterior));
-      alAvisar({ tipo: 'error', mensaje: MENSAJES_AMIGOS.errorAlCargar });
-    }
-  }
-
-  /** Ejecuta una operación sobre un renglón y, si sale bien, lo saca de la lista sin volver a pedirla. */
-  async function operar(elemento: Elemento, operacion: () => Promise<unknown>, mensajeDeExito: string) {
-    setOcupado(elemento.clave);
-    alAvisar(null);
-    try {
-      await operacion();
-      setEstado((anterior) =>
-        anterior.tipo === 'listo'
-          ? { ...anterior, elementos: quitarDeLaLista(anterior.elementos, (otro) => otro.clave === elemento.clave) }
-          : anterior,
-      );
-      alAvisar({ tipo: 'exito', mensaje: mensajeDeExito });
-      refrescarAmigos(); // actualiza el indicador de la barra y el contador de la pestaña
-    } catch (error) {
-      const { mensaje, recargar } = clasificarErrorDeAmistad(error);
-      alAvisar({ tipo: 'error', mensaje });
-      if (recargar) cargarPrimeraPagina();
-    } finally {
-      setOcupado(null);
-    }
-  }
-
-  /** A3 pasos 3 y 4: pide confirmación antes de eliminar. */
-  function pedirEliminar(elemento: Elemento) {
-    const { nombre, id } = elemento.usuario;
-    Alert.alert(MENSAJES_AMIGOS.confirmarEliminar(nombre), undefined, [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: TEXTO_CONFIRMAR_ELIMINAR,
-        style: 'destructive',
-        onPress: () => void operar(elemento, () => eliminarAmigo(id), MENSAJES_AMIGOS.amigoEliminado(nombre)),
-      },
-    ]);
-  }
-
-  if (estado.tipo === 'cargando') {
-    return <ActivityIndicator color={colores.primario} style={estilos.cargando} accessibilityLabel="Cargando" />;
-  }
-
-  if (estado.tipo === 'error') {
-    return (
-      <View style={[estilos.contenido, estilos.avisoDeFalla]} accessibilityRole="alert">
-        <Text style={estilos.textoFalla}>{MENSAJES_AMIGOS.errorAlCargar}</Text>
-        <Boton texto="Reintentar" variante="secundario" alPresionar={reintentar} />
-      </View>
-    );
+  function eliminar(amigo: ElementoDeAmigos) {
+    const { id, nombre } = amigo.usuario;
+    void lista.operar(amigo, () => eliminarAmigo(id), MENSAJES_AMIGOS.amigoEliminado(nombre));
   }
 
   return (
-    // FlatList: la lista de amigos puede ser larga (guía, sección 7)
-    <FlatList
-      ref={lista}
-      data={estado.elementos}
-      keyExtractor={(elemento) => elemento.clave}
-      contentContainerStyle={estilos.contenido}
-      onEndReached={verMas}
-      onEndReachedThreshold={0.5}
-      ListEmptyComponent={<Text style={[estilos.textoSuave, estilos.vacio]}>{MENSAJES_AMIGOS.vacio[pestana]}</Text>}
-      ListFooterComponent={
-        estado.cargandoMas ? <ActivityIndicator color={colores.primario} style={estilos.cargando} /> : undefined
+    <>
+      <View style={estilos.busqueda}>
+        <BarraDeBusqueda texto={busqueda} etiqueta="Buscar en tus amigos" alCambiar={setBusqueda} />
+      </View>
+      <ListaDeRenglones
+        lista={lista}
+        elementos={encontrados}
+        textoVacio={buscaEnLoQueFalta ? null : textoVacio}
+        dibujar={(amigo) => (
+          <Renglon elemento={amigo} detalle={`Amigos desde ${formatearMes(amigo.fecha)}`}>
+            <BotonDeMensaje usuarioId={amigo.usuario.id} nombre={amigo.usuario.nombre} />
+            <BotonRedondo
+              icono="ellipsis-horizontal"
+              etiqueta={`Más opciones para ${amigo.usuario.nombre}`}
+              alPresionar={() => setConOpciones(amigo)}
+              deshabilitado={lista.ocupado !== null}
+            />
+          </Renglon>
+        )}
+      />
+      {conOpciones ? <OpcionesDeAmigo amigo={conOpciones} alCerrar={() => setConOpciones(null)} alEliminar={eliminar} /> : null}
+    </>
+  );
+}
+
+/** Se busca sobre lo ya cargado: al escribir se traen las páginas que falten, para no dejar a nadie afuera. */
+function useTraerTodosAlBuscar({ estado, verMas }: ListaDeAmigos, estaBuscando: boolean) {
+  const traerSiguiente = useRef(verMas);
+  traerSiguiente.current = verMas;
+  const faltaTraer = estado.tipo === 'listo' && estado.hayMas && !estado.cargandoMas && !estado.errorAlVerMas;
+
+  useEffect(() => {
+    if (estaBuscando && faltaTraer) void traerSiguiente.current();
+  }, [estaBuscando, faltaTraer]);
+}
+
+/** A1, A2 y A4: solicitudes recibidas o enviadas. */
+function SeccionSolicitudes({ pestana, alAvisar }: { pestana: PestanaDeSolicitudes; alAvisar: AlAvisar }) {
+  const lista = useListaDeAmigos(pestana, alAvisar);
+  return (
+    <ListaDeRenglones
+      lista={lista}
+      elementos={lista.estado.tipo === 'listo' ? lista.estado.elementos : []}
+      textoVacio={MENSAJES_AMIGOS.vacio[pestana]}
+      dibujar={(solicitud) =>
+        pestana === 'recibidas' ? (
+          <SolicitudRecibida solicitud={solicitud} lista={lista} />
+        ) : (
+          <SolicitudEnviada solicitud={solicitud} lista={lista} />
+        )
       }
-      renderItem={({ item }) => (
-        <Renglon
-          pestana={pestana}
-          elemento={item}
-          ocupado={ocupado === item.clave}
-          deshabilitado={ocupado !== null}
-          alOperar={operar}
-          alPedirEliminar={pedirEliminar}
-        />
-      )}
     />
   );
 }
 
-interface PropsRenglon {
-  pestana: PestanaDeAmigos;
-  elemento: Elemento;
-  ocupado: boolean;
-  deshabilitado: boolean;
-  alOperar: (elemento: Elemento, operacion: () => Promise<unknown>, mensajeDeExito: string) => Promise<void>;
-  alPedirEliminar: (elemento: Elemento) => void;
+interface PropsSolicitud {
+  solicitud: ElementoDeAmigos;
+  lista: ListaDeAmigos;
 }
 
-/** Un renglón: avatar y nombre (abren el perfil) y las opciones según la pestaña. */
-function Renglon({ pestana, elemento, ocupado, deshabilitado, alOperar, alPedirEliminar }: PropsRenglon) {
-  const { nombre, id, fotoUrl } = elemento.usuario;
-  const solicitudId = elemento.solicitudId ?? '';
+function SolicitudRecibida({ solicitud, lista }: PropsSolicitud) {
+  const { nombre } = solicitud.usuario;
+  const id = solicitud.solicitudId ?? '';
+  const deshabilitado = lista.ocupado !== null;
+  return (
+    <Renglon elemento={solicitud} detalle={haceCuanto(solicitud.fecha)}>
+      <BotonRedondo
+        icono="close"
+        variante="borde"
+        etiqueta={`Rechazar la solicitud de ${nombre}`}
+        deshabilitado={deshabilitado}
+        alPresionar={() => lista.operar(solicitud, () => rechazarSolicitud(id), MENSAJES_AMIGOS.solicitudRechazada(nombre))}
+      />
+      <BotonDeRenglon
+        texto="Aceptar"
+        variante="primario"
+        etiqueta={`Aceptar la solicitud de ${nombre}`}
+        cargando={lista.ocupado === solicitud.clave}
+        deshabilitado={deshabilitado}
+        alPresionar={() => lista.operar(solicitud, () => aceptarSolicitud(id), MENSAJES_AMIGOS.solicitudAceptada(nombre))}
+      />
+    </Renglon>
+  );
+}
 
+function SolicitudEnviada({ solicitud, lista }: PropsSolicitud) {
+  const { nombre } = solicitud.usuario;
+  const id = solicitud.solicitudId ?? '';
+  return (
+    <Renglon elemento={solicitud} detalle={`Enviada ${haceCuanto(solicitud.fecha).toLowerCase()}`}>
+      <BotonDeRenglon
+        texto="Cancelar"
+        variante="secundario"
+        etiqueta={`Cancelar la solicitud a ${nombre}`}
+        cargando={lista.ocupado === solicitud.clave}
+        deshabilitado={lista.ocupado !== null}
+        alPresionar={() => lista.operar(solicitud, () => cancelarSolicitud(id), MENSAJES_AMIGOS.solicitudCancelada(nombre))}
+      />
+    </Renglon>
+  );
+}
+
+interface PropsListaDeRenglones {
+  lista: ListaDeAmigos;
+  elementos: ElementoDeAmigos[];
+  /** null: todavía se están trayendo páginas, no se puede decir que no hay nada. */
+  textoVacio: string | null;
+  dibujar: (elemento: ElementoDeAmigos) => ReactNode;
+}
+
+/** FlatList: las listas pueden ser largas (guía, sección 7). Pide la página siguiente al llegar al final. */
+function ListaDeRenglones({ lista, elementos, textoVacio, dibujar }: PropsListaDeRenglones) {
+  const referencia = useRef<FlatList<ElementoDeAmigos>>(null);
+  // CU39 A1 paso 2: tocar "Amigos" en la barra estando en esta pantalla sube la lista al inicio
+  useScrollToTop(referencia);
+  const { estado } = lista;
+
+  if (estado.tipo === 'cargando') {
+    return <ActivityIndicator color={colores.primario} style={estilos.cargando} accessibilityLabel="Cargando" />;
+  }
+  if (estado.tipo === 'error') {
+    return (
+      <View style={estilos.contenido}>
+        <ErrorDeLista alReintentar={lista.reintentar} />
+      </View>
+    );
+  }
+  return (
+    <FlatList
+      ref={referencia}
+      data={elementos}
+      keyExtractor={(elemento) => elemento.clave}
+      contentContainerStyle={estilos.contenido}
+      keyboardShouldPersistTaps="handled"
+      onEndReached={estado.errorAlVerMas ? undefined : lista.verMas}
+      onEndReachedThreshold={0.5}
+      ListEmptyComponent={textoVacio !== null ? <Text style={estilos.vacio}>{textoVacio}</Text> : undefined}
+      ListFooterComponent={
+        <>
+          {estado.cargandoMas ? <ActivityIndicator color={colores.primario} style={estilos.cargando} /> : null}
+          {estado.errorAlVerMas ? <ErrorDeLista alReintentar={lista.verMas} /> : null}
+        </>
+      }
+      renderItem={({ item }) => <>{dibujar(item)}</>}
+    />
+  );
+}
+
+/** Un renglón: avatar y nombre (abren el perfil), un dato y las acciones a la derecha. */
+function Renglon({ elemento, detalle, children }: { elemento: ElementoDeAmigos; detalle: string; children: ReactNode }) {
+  const { nombre, id, fotoUrl } = elemento.usuario;
   return (
     <View style={estilos.renglon}>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={`Ver el perfil de ${nombre}`}
+        accessibilityLabel={`Ver el perfil de ${nombre}. ${detalle}`}
         onPress={() => router.push(`/perfil/${id}`)}
         style={estilos.usuario}
       >
         <Avatar nombre={nombre} fotoUrl={fotoUrl} tamano={44} />
-        <Text style={estilos.nombre} numberOfLines={1}>
-          {nombre}
-        </Text>
+        <View style={estilos.datos}>
+          <Text style={estilos.nombre} numberOfLines={1}>
+            {nombre}
+          </Text>
+          <Text style={estilos.detalle} numberOfLines={1}>
+            {detalle}
+          </Text>
+        </View>
       </Pressable>
-
-      <View style={estilos.acciones}>
-        {/* Pendiente: CU07 – "Enviar mensaje" desde la lista de amigos */}
-        {pestana === 'amigos' ? (
-          <View style={estilos.accion}>
-            <Boton
-              texto="Eliminar"
-              variante="peligro"
-              alPresionar={() => alPedirEliminar(elemento)}
-              deshabilitado={deshabilitado}
-            />
-          </View>
-        ) : null}
-
-        {pestana === 'recibidas' ? (
-          <>
-            <View style={estilos.accion}>
-              <Boton
-                texto="Rechazar"
-                variante="secundario"
-                deshabilitado={deshabilitado}
-                alPresionar={() =>
-                  alOperar(elemento, () => rechazarSolicitud(solicitudId), MENSAJES_AMIGOS.solicitudRechazada(nombre))
-                }
-              />
-            </View>
-            <View style={estilos.accion}>
-              <Boton
-                texto="Aceptar"
-                cargando={ocupado}
-                deshabilitado={deshabilitado}
-                alPresionar={() =>
-                  alOperar(elemento, () => aceptarSolicitud(solicitudId), MENSAJES_AMIGOS.solicitudAceptada(nombre))
-                }
-              />
-            </View>
-          </>
-        ) : null}
-
-        {pestana === 'enviadas' ? (
-          <View style={estilos.accion}>
-            <Boton
-              texto="Cancelar"
-              variante="secundario"
-              cargando={ocupado}
-              deshabilitado={deshabilitado}
-              alPresionar={() =>
-                alOperar(elemento, () => cancelarSolicitud(solicitudId), MENSAJES_AMIGOS.solicitudCancelada(nombre))
-              }
-            />
-          </View>
-        ) : null}
-      </View>
+      {children}
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: colores.fondo },
-  titulo: {
+  encabezado: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 8,
-    fontFamily: fuentes.titulos,
-    fontWeight: '800',
-    fontSize: 26,
-    color: colores.texto,
+    paddingTop: 6,
+    paddingBottom: 4,
   },
-  encabezado: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingRight: 20 },
-  botonBuscar: { flexShrink: 0 },
+  titulo: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 26, color: colores.texto },
   pestanas: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colores.borde, marginHorizontal: 20 },
-  pestana: { flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 3, borderBottomColor: 'transparent' },
-  pestanaActiva: { borderBottomColor: colores.primario },
+  pestana: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   textoPestana: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.textoSuave },
-  textoPestanaActiva: { color: colores.primario },
-  // Pestañas dentro de Solicitudes, con forma de chip: seleccionada = fondo primarioClaro, borde primario, texto primarioOscuro
-  pestanasSecundarias: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingTop: 12 },
-  pestanaSecundaria: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: colores.borde,
-    borderRadius: 22,
-    backgroundColor: colores.superficie,
+  linea: { minHeight: 48, borderBottomWidth: 3, borderBottomColor: 'transparent' },
+  lineaActiva: { borderBottomColor: colores.primario },
+  textoLineaActiva: { color: colores.primario },
+  // Recibidas / Enviadas: dos opciones en una píldora
+  selector: {
+    flexDirection: 'row',
+    marginHorizontal: 20,
+    marginTop: 12,
+    padding: 2,
+    borderRadius: 24,
+    backgroundColor: colores.superficieSutil,
   },
-  pestanaSecundariaActiva: { backgroundColor: colores.primarioClaro, borderColor: colores.primario },
-  textoPestanaSecundaria: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 14, color: colores.textoSuave },
-  textoPestanaSecundariaActiva: { color: colores.primarioOscuro },
+  pildora: { minHeight: 44, borderRadius: 22 },
+  pildoraActiva: { backgroundColor: colores.superficie },
+  textoPildoraActiva: { color: colores.primarioOscuro },
+  indicador: {
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colores.primario,
+  },
+  textoIndicador: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 12, color: colores.sobrePrimario },
+  busqueda: { paddingHorizontal: 20, paddingTop: 12 },
   aviso: {
     marginHorizontal: 20,
     marginTop: 12,
@@ -422,20 +398,26 @@ const estilos = StyleSheet.create({
   },
   avisoExito: { backgroundColor: colores.exitoSuave, color: colores.exito },
   avisoError: { backgroundColor: colores.errorFondo, color: colores.error },
-  contenido: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
+  contenido: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 32 },
   cargando: { marginVertical: 24 },
-  avisoDeFalla: { backgroundColor: colores.errorFondo, borderRadius: 14, padding: 14, gap: 12, margin: 20 },
-  textoFalla: { fontFamily: fuentes.texto, fontSize: 14, lineHeight: 20, color: colores.error },
-  vacio: { textAlign: 'center', paddingVertical: 32 },
-  textoSuave: { fontFamily: fuentes.texto, fontSize: 15, lineHeight: 22, color: colores.textoSuave },
+  vacio: {
+    textAlign: 'center',
+    paddingVertical: 32,
+    fontFamily: fuentes.texto,
+    fontSize: 15,
+    lineHeight: 22,
+    color: colores.textoSuave,
+  },
   renglon: {
-    gap: 10,
-    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: colores.borde,
   },
-  usuario: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
-  nombre: { flex: 1, fontFamily: fuentes.texto, fontWeight: '700', fontSize: 16, color: colores.texto },
-  acciones: { flexDirection: 'row', gap: 10 },
-  accion: { flex: 1 },
+  usuario: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  datos: { flex: 1, minWidth: 0, gap: 2 },
+  nombre: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 16, color: colores.texto },
+  detalle: { fontFamily: fuentes.texto, fontSize: 13, color: colores.textoSuave },
 });
