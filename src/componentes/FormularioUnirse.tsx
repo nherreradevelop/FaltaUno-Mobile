@@ -13,11 +13,14 @@ import {
   formularioUnirseInicial,
   lugaresParaInvitados,
   MENSAJE_UNIDO,
+  textoDeParteEstimada,
   textoLugaresParaInvitados,
   validarFormularioUnirse,
   type CamposConError,
   type FormularioUnirse as DatosDelFormulario,
 } from '../comun/formularioUnirse';
+import { formatearMonto } from '../comun/formato';
+import { useParteEstimada } from '../hooks/useParteEstimada';
 import { colores, fuentes, OPACIDAD_DESHABILITADO } from '../comun/tema';
 import { Boton } from './Boton';
 import { Campo } from './Campo';
@@ -97,6 +100,7 @@ export function FormularioUnirse({ actividad }: { actividad: ActividadParaUnirse
     if (resultado.tipo === 'falla') setFalla(resultado.mensaje);
   }
 
+  const parteEstimada = useParteEstimada(actividad.id, formulario.invitados.length, true);
   const puedeAgregarInvitado = lugaresParaInvitados(actividad.cuposLibres, formulario.invitados.length) > 0;
 
   return (
@@ -204,6 +208,12 @@ export function FormularioUnirse({ actividad }: { actividad: ActividadParaUnirse
             {campos.invitados ? <Text style={estilos.error}>{campos.invitados}</Text> : null}
           </View>
 
+          {parteEstimada !== null && parteEstimada > 0 ? (
+            <Text style={estilos.parteEstimada} accessibilityLiveRegion="polite">
+              {textoDeParteEstimada(formatearMonto(parteEstimada), formulario.invitados.length)}
+            </Text>
+          ) : null}
+
           {falla ? (
             <View style={estilos.aviso} accessibilityLiveRegion="assertive">
               <Text style={estilos.error}>{falla}</Text>
@@ -240,6 +250,16 @@ const estilos = StyleSheet.create({
   quitarInvitadoPresionado: { backgroundColor: colores.errorFondo },
   deshabilitado: { opacity: OPACIDAD_DESHABILITADO },
   interruptor: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  parteEstimada: {
+    padding: 14,
+    borderRadius: 14,
+    overflow: 'hidden',
+    backgroundColor: colores.primarioClaro,
+    color: colores.primarioOscuro,
+    fontFamily: fuentes.texto,
+    fontSize: 14,
+    lineHeight: 20,
+  },
   aviso: { backgroundColor: colores.errorFondo, padding: 14, borderRadius: 14, gap: 6 },
   error: { color: colores.error, fontFamily: fuentes.texto, fontSize: 15 },
 });

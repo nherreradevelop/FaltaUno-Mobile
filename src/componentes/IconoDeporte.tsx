@@ -10,7 +10,7 @@ type NombreDeIcono = ComponentProps<typeof MaterialCommunityIcons>['name'];
  */
 const NOMBRE_POR_CLAVE: Record<string, NombreDeIcono> = {
   surf: 'surfing',
-  trekking: 'terrain',
+  trekking: 'hiking',
   ciclismo: 'bike',
   basquet: 'basketball',
   voley: 'volleyball',
