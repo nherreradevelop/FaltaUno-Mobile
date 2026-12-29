@@ -1,3 +1,4 @@
+import { conectarActualizacionesChatActividad } from '../comun/actualizacionesChatActividad';
 import { limpiarBorradores } from '../mensajeria/borradores';
 import { conectarActualizacionesMensajeria, refrescarMensajeria } from '../comun/actualizacionesMensajeria';
 import { useIndicadorMensajeria } from '../mensajeria/useIndicadorMensajeria';
@@ -70,6 +71,7 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
     });
     const socket = conectarTiempoReal(token);
     const desconectarMensajeria = conectarActualizacionesMensajeria(socket, usuarioId);
+    const desconectarChatActividad = conectarActualizacionesChatActividad(socket, usuarioId);
     const desconectarFinanzas = conectarActualizacionesFinancieras(socket, usuarioId);
     const desconectarActividades = conectarActualizacionesDeActividades(socket, usuarioId);
     // CU06: la pantalla Amigos y el indicador de la barra se actualizan cuando otro usuario cambia la relación
@@ -103,6 +105,7 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
       socket.io.off('reconnect', refrescarNoLeidas);
       limpiarBorradores();
       desconectarMensajeria();
+      desconectarChatActividad();
       desconectarFinanzas();
       desconectarActividades();
       desconectarAmigos();
