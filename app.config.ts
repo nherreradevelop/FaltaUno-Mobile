@@ -49,6 +49,14 @@ const plugins: ExpoConfig['plugins'] = [
       isIosBackgroundLocationEnabled: false,
     },
   ],
+  [
+    'expo-image-picker',
+    {
+      // CU23 RN11: foto del comprobante. La galería usa el selector del sistema, que no necesita permiso
+      cameraPermission: 'FaltaUno usa la cámara para que puedas sacarle una foto al comprobante de un gasto o pago.',
+      microphonePermission: false,
+    },
+  ],
   ['expo-build-properties', { android: { extraProguardRules: REGLAS_R8_ANDROID } }],
   // Ícono de Android en modo oscuro (Expo no lo configura): ver plugins/icono-nocturno.cjs
   './plugins/icono-nocturno.cjs',

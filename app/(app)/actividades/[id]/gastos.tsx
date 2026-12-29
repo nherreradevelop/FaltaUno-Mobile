@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
-import { GastosDeActividad } from '../../../../src/componentes/GastosDeActividad';
+import { PantallaDeGastos } from '../../../../src/finanzas/PantallaDeGastos';
 
-/** CU23–CU25: entrada independiente desde la sección debajo del mapa. */
+/** M – CU34: va fuera de (tabs) para ocupar toda la pantalla. */
 export default function GastosActividad() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return <GastosDeActividad key={id} actividadId={id} />;
+  const { id, nombre = '', conChat } = useLocalSearchParams<{ id: string; nombre?: string; conChat?: string }>();
+  return <PantallaDeGastos key={id} actividadId={id} nombreDeActividad={nombre} tieneChat={conChat === '1'} />;
 }

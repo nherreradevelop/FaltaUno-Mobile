@@ -293,6 +293,19 @@ export function FormularioActividad() {
                 )}
               </View>
               <View style={estilos.seccion}>
+                <Text style={estilos.subtitulo}>Gastos</Text>
+                <View style={estilos.interruptor}>
+                  <Text style={[estilos.texto, estilos.flex]}>Pedir comprobante en cada gasto y pago</Text>
+                  <Switch
+                    accessibilityLabel="Pedir comprobante en cada gasto y pago"
+                    disabled={bloqueado}
+                    value={formulario.comprobanteObligatorio}
+                    onValueChange={(v) => cambiar('comprobanteObligatorio', v)}
+                  />
+                </View>
+                <Text style={estilos.nota}>Si no lo activás, el comprobante queda opcional.</Text>
+              </View>
+              <View style={estilos.seccion}>
                 <Text style={estilos.subtitulo}>Recorrido</Text>
                 {!opciones.mapasDisponibles && (
                   <Text style={estilos.error}>

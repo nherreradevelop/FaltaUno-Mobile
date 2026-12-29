@@ -21,6 +21,8 @@ export const URL_API = urlDeLaApi();
 
 // RNF-08: si la API no responde en este tiempo, se corta la espera y se informa el error
 const TIEMPO_ESPERA_MS = 15_000;
+/** Subir un comprobante tarda más que un pedido común. */
+export const TIEMPO_ESPERA_ARCHIVO_MS = 60_000;
 
 /** Error que devolvió la API, o falla de red (estado 0). */
 export class ErrorApi extends Error {
@@ -59,10 +61,17 @@ async function leerError(respuesta: Response): Promise<ErrorApi> {
  */
 export async function pedir<T>(
   ruta: string,
-  opciones: { metodo?: string; cuerpo?: unknown; claveIdempotencia?: string; tiempoDeEsperaMs?: number } = {},
+  opciones: {
+    metodo?: string;
+    cuerpo?: unknown;
+    /** Va tal cual, con su tipo, en lugar de un JSON. */
+    archivo?: { contenido: Uint8Array<ArrayBuffer>; tipo: string };
+    claveIdempotencia?: string;
+    tiempoDeEsperaMs?: number;
+  } = {},
 ): Promise<T> {
   const token = almacenSesion.token();
-  const encabezados: Record<string, string> = { 'Content-Type': 'application/json' };
+  const encabezados: Record<string, string> = { 'Content-Type': opciones.archivo?.tipo ?? 'application/json' };
   if (token) {
     encabezados.Authorization = `Bearer ${token}`;
   }
@@ -80,7 +89,7 @@ export async function pedir<T>(
     respuesta = await fetch(`${URL_API}${ruta}`, {
       method: opciones.metodo ?? 'GET',
       headers: encabezados,
-      body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo),
+      body: opciones.archivo?.contenido ?? (opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo)),
       signal: controlador.signal,
     });
   } catch {

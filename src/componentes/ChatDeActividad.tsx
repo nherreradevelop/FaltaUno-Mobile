@@ -14,37 +14,54 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { MensajeDeActividad } from '../api/chatActividad';
+import { textoDeSaldo } from '../comun/finanzas';
 import { formatearFechaHora } from '../comun/formato';
 import { colores, fuentes, OPACIDAD_DESHABILITADO } from '../comun/tema';
+import { EncabezadoDeSeccion } from '../finanzas/EncabezadoDeSeccion';
+import { useFinanzas } from '../hooks/useFinanzas';
 import { useChatActividad } from '../mensajeria/useChatActividad';
 import { Boton } from './Boton';
 
+interface PropsChatDeActividad {
+  actividadId: string;
+  /** Se muestra hasta que carga el chat, que trae el nombre actual. */
+  nombreDeActividad: string;
+}
+
 /** CU16: el acceso del detalle abre una lista virtualizada con el compositor sobre el teclado. */
-export function ChatDeActividad({ actividadId }: { actividadId: string }) {
+export function ChatDeActividad({ actividadId, nombreDeActividad }: PropsChatDeActividad) {
   const chat = useChatActividad(actividadId);
+  const { finanzas } = useFinanzas(actividadId, true);
   const lista = useRef<FlatList<MensajeDeActividad>>(null);
   const seguirFinal = useRef(true);
   const maximo = chat.chat?.maxCaracteres ?? 0;
   const caracteres = Array.from(chat.texto).length;
   const envioInactivo = !chat.chat || chat.enviando || !chat.texto.trim() || caracteres > maximo;
 
+  function irAGastos() {
+    router.replace({
+      pathname: '/actividades/[id]/gastos',
+      params: { id: actividadId, nombre: chat.chat?.nombre ?? nombreDeActividad, conChat: '1' },
+    });
+  }
+
   return (
     <SafeAreaView style={estilos.pantalla}>
       <KeyboardAvoidingView style={estilos.pantalla} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <View style={estilos.cabecera}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Volver al detalle de la actividad"
-            style={estilos.volver}
-            onPress={() => router.back()}
-          >
-            <Text style={estilos.enlace}>‹ Volver</Text>
-          </Pressable>
-          <Text style={estilos.titulo} accessibilityRole="header">
-            Chat de la actividad
-          </Text>
-          {chat.chat && <Text style={estilos.ayuda}>{chat.chat.nombre}</Text>}
-        </View>
+        <EncabezadoDeSeccion
+          titulo="Chat"
+          nombreDeActividad={chat.chat?.nombre ?? nombreDeActividad}
+          atajo={
+            chat.sinAcceso
+              ? null
+              : {
+                  texto: 'Gastos',
+                  icono: 'wallet-outline',
+                  dato: finanzas ? textoDeSaldo(finanzas) : undefined,
+                  alPresionar: irAGastos,
+                }
+          }
+        />
         <FlatList
           ref={lista}
           data={chat.mensajes}
@@ -146,10 +163,6 @@ export function ChatDeActividad({ actividadId }: { actividadId: string }) {
 
 const estilos = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: colores.fondo },
-  cabecera: { paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, borderColor: colores.borde },
-  volver: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingRight: 16 },
-  enlace: { fontFamily: fuentes.texto, color: colores.primario, fontSize: 16 },
-  titulo: { fontFamily: fuentes.titulos, fontSize: 23, color: colores.texto },
   historial: { padding: 16, gap: 12, flexGrow: 1 },
   mensaje: {
     alignSelf: 'flex-start',

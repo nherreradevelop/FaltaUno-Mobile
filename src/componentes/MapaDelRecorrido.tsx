@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { WebView } from 'react-native-webview';
@@ -23,6 +23,8 @@ interface Props {
   destino: Ubicacion;
   /** CU11 paso 5: puntos de partida de los participantes. Vacío si no hay o si quien mira no forma parte. */
   puntosDePartida: PuntoDePartidaEnMapa[];
+  /** Lo que va arriba del recorrido, en la misma tarjeta (cuándo es la actividad). */
+  children?: ReactNode;
 }
 
 /**
@@ -30,7 +32,7 @@ interface Props {
  * Con key nativa se usa el mapa nativo, que además marca los puntos de partida de los participantes. Sin key, el mapa
  * embebido (igual al de la web), que no admite marcadores propios.
  */
-export function MapaDelRecorrido({ origen: origenIndicado, destino, puntosDePartida }: Props) {
+export function MapaDelRecorrido({ origen: origenIndicado, destino, puntosDePartida, children }: Props) {
   // Sin punto de partida, el recorrido es un solo lugar: el destino
   const origen = origenIndicado ?? destino;
   const urlDelRecorrido = urlDeRecorridoEnGoogleMaps(origen, destino);
@@ -41,7 +43,7 @@ export function MapaDelRecorrido({ origen: origenIndicado, destino, puntosDePart
 
   return (
     <View style={estilos.tarjeta}>
-      <Text style={estilos.titulo}>Cómo llegar</Text>
+      {children}
       {unSoloLugar ? (
         <PuntoDelRecorrido tipo="destino" titulo="Lugar" direccion={destino.direccion} />
       ) : (
@@ -213,7 +215,6 @@ const estilos = StyleSheet.create({
     padding: 18,
     gap: 12,
   },
-  titulo: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 17, color: colores.texto },
   marco: { height: ALTO_DEL_MAPA, borderRadius: 14, overflow: 'hidden' },
   enlace: { fontFamily: fuentes.texto, fontWeight: '600', fontSize: 15, color: colores.primario },
 });

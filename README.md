@@ -81,14 +81,19 @@ Docker corre solo el servidor de Expo (Metro). El development build se sigue ins
 
 Para usar las teclas de Expo (por ejemplo `r` para recargar): `docker attach faltauno-metro` (salir sin cortarlo: `Ctrl+P` y después `Ctrl+Q`).
 
-## Gastos de actividades — CU23 a CU25
+## Gastos, pagos y salida de la actividad — CU12, CU23 a CU26 y CU34
 
-Desde la pestaña Gastos de una actividad, “Abrir gastos de la actividad” lleva a la lista,
-el detalle y el formulario. La selección de pagador, participantes e invitados usa listas
-virtualizadas y muestra el reparto exacto antes de guardar. Solo el autor puede editar o eliminar.
-Una confirmación perdida conserva los datos y permite verificar el resultado antes de reenviar.
-Requiere las migraciones 005, 006 y 007 de FaltaUno-API. Los cambios avisan al pagador y reparto por CU40;
-al editar se avisa solo a los nuevos involucrados. CU26 permite registrar pagos desde balances; cada pago solo lo ven sus dos partes y solo el autor puede editarlo o eliminarlo. El historial vence a los seis meses desde que se archiva la actividad.
+La pantalla **Gastos** (`actividades/[id]/gastos`), a la que se entra desde el detalle, muestra los movimientos (gastos, pagos propios y recálculos) y el saldo con cada persona. Está en `src/finanzas/`;
+los textos y cálculos de presentación, en `src/comun/finanzas.ts`, son los mismos en web y mobile.
+
+- Se pueden cargar gastos antes de que empiece la actividad y hasta la fecha límite. "Todos" se vuelve a dividir solo cuando alguien entra o sale.
+- El comprobante es opcional, salvo que el organizador lo haya pedido al crear la actividad.
+- Ante una respuesta perdida, "Verificar resultado" evita duplicar el gasto o pago; ante cambios de otra persona, se carga la versión actual.
+- "Salir de la actividad" pide resolver antes los gastos pagados (Programada) o tener todos los saldos en cero (Iniciada).
+
+El comprobante se saca con la cámara o se elige de la galería (`expo-image-picker`): después de actualizar la rama hace falta `npm install` y volver a compilar una vez con `npx expo run:ios` o `run:android`. Los PDF se adjuntan y se abren solo desde la web.
+
+Requiere las migraciones 005 a 014 de FaltaUno-API.
 
 ## Dashboard y filtros
 

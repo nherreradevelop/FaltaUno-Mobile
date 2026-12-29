@@ -1,11 +1,16 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { obtenerDetalleDeActividad, obtenerParticipantes } from '../api/actividades';
 import type { DetalleActividad, NivelActividad, ParticipanteDeActividad } from '../api/tipos';
 import type { MiValoracion } from '../api/valoraciones';
-import { formatearFechaHora, formatearHora, formatearMonto, textoDeCuantosFaltan } from '../comun/formato';
+import { formatearCuantoFalta, formatearFechaHora, formatearHora, formatearMonto, textoDeCuantosFaltan } from '../comun/formato';
+import { MENSAJE_SALIDA } from '../comun/salida';
+import { AccesosDeActividad } from '../finanzas/AccesosDeActividad';
+import { SalirDeActividad } from '../finanzas/SalirDeActividad';
+import { useFinanzas } from '../hooks/useFinanzas';
 import {
   ACCIONES_DEL_MENU,
   filasDeParticipantes,
@@ -17,10 +22,7 @@ import {
   ETIQUETA_NIVEL,
   ETIQUETA_ROL,
   MENSAJE_FALLA_PARTICIPANTES,
-  pestanasDisponibles,
-  resumenDeQuienesVan,
   type ErrorDeActividad,
-  type PestanaDeActividad,
 } from '../comun/mensajesActividad';
 import { incorporaciones } from '../comun/eventosActividad';
 import { puntosDePartidaEnMapa } from '../comun/puntosDePartida';
@@ -36,7 +38,6 @@ import { BotonDeSilencio, useSilencioDeActividad, type SilencioDeActividad } fro
 import { EstrellasDeValoracion } from './EstrellasDeValoracion';
 import { DialogoDeRemocion } from './DialogoDeRemocion';
 import { FormularioDeValoracion } from './FormularioDeValoracion';
-import { EncabezadoDeGastos, FilaDeGastosItem, HojasDeGastos, useVistaDeGastos, type FilaDeGastos } from './GastosDeActividad';
 import { ResumenDeValoraciones, useMisValoraciones, type EstadoMisValoraciones } from './ValoracionesDeActividad';
 import { useSesion } from '../sesion/SesionContexto';
 import { MapaDelRecorrido } from './MapaDelRecorrido';
@@ -48,9 +49,6 @@ export interface ActividadRecienCreada {
 }
 
 type EstadoPantalla = { tipo: 'cargando' } | { tipo: 'listo'; actividad: DetalleActividad } | ErrorDeActividad;
-
-/** Una fila de la lista del detalle: de la pestaña Participantes o de la pestaña Gastos (CU23–CU25). */
-type FilaDelDetalle = FilaDeParticipantes | FilaDeGastos;
 
 /** CU11 FP paso 10, E1, E2 y E3: resultado de intentar unirse, que se muestra arriba del detalle. */
 type AvisoDeIncorporacion = { tipo: 'exito' | 'error'; mensaje: string } | null;
@@ -68,7 +66,7 @@ export function PantallaDetalleActividad({
 }) {
   const { estado, reintentar, recargar } = useDetalle(actividadId);
   const actividad = estado.tipo === 'listo' ? estado.actividad : null;
-  // CU09 A1: una sola llamada para los avatares de la cabecera y la pestaña Participantes
+  // CU09 A1: una sola llamada para la lista y los puntos de partida del mapa
   const participantes = useParticipantes(actividadId, actividad?.opciones.includes('verParticipantes') ?? false);
   const puedeRemover = actividad?.opciones.includes('removerParticipantes') ?? false;
   // RN5 / CU21: la API ofrece valorar cuando la actividad está iniciada o archivada y el usuario forma parte
@@ -80,12 +78,12 @@ export function PantallaDetalleActividad({
   const [avisoDeValoracion, setAvisoDeValoracion] = useState<string | null>(null);
   const { sesion } = useSesion();
   const usuarioActualId = sesion?.usuario.id ?? null;
-  const [pestanaActiva, setPestanaActiva] = useState<PestanaDeActividad>('participantes');
-  // CU23–CU25: los gastos se piden la primera vez que se abre su pestaña y se conservan al cambiar de pestaña
-  const [gastosAbiertos, setGastosAbiertos] = useState(false);
-  const puedeVerGastos = actividad?.opciones.includes('verGastos') ?? false;
-  const gastos = useVistaDeGastos(actividadId, gastosAbiertos && puedeVerGastos);
-  const enGastos = pestanaActiva === 'gastos' && puedeVerGastos;
+  // CU34: una sola consulta para el saldo del acceso a Gastos y para la salida
+  const tieneGastos = actividad?.opciones.includes('verGastos') ?? false;
+  const tieneChat = actividad?.opciones.includes('verChat') ?? false;
+  const { finanzas } = useFinanzas(actividadId, tieneGastos);
+  const [saliendo, setSaliendo] = useState(false);
+  const listaRef = useRef<FlatList<FilaDeParticipantes>>(null);
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [aviso, setAviso] = useState<AvisoDeIncorporacion>(null);
   // CU20: silenciar o reactivar las notificaciones, a partir de lo que trajo el detalle (FP paso 2)
@@ -114,25 +112,27 @@ export function PantallaDetalleActividad({
     });
     return desuscribir;
   }, [actividadId, recargar, recargarParticipantes]);
-  // Una sola lista para las dos pestañas con contenido; lo cargado de cada una se conserva al cambiar de pestaña.
-  // CU09 A1: los invitados externos tienen fila propia, debajo de quien los trae
-  const filasVisibles: FilaDelDetalle[] = filasDePestana(pestanaActiva, participantes.lista, enGastos ? gastos.filas : []);
 
-  function elegirPestana(pestana: PestanaDeActividad) {
-    if (pestana === 'chat') {
-      router.push({ pathname: '/actividades/[id]/chat', params: { id: actividadId } });
-      return;
-    }
-    if (pestana === 'gastos') setGastosAbiertos(true);
-    setPestanaActiva(pestana);
+  /** CU12 paso 11: ya no participa; el detalle se recarga y se puede volver a unir si hay lugar. */
+  function alSalir() {
+    setSaliendo(false);
+    setAviso({ tipo: 'exito', mensaje: MENSAJE_SALIDA });
+    listaRef.current?.scrollToOffset({ offset: 0, animated: false }); // el aviso va arriba
+    recargar();
+    recargarParticipantes();
   }
 
-  // "Ver todos": abre la pestaña Participantes y baja hasta ella
-  const listaRef = useRef<FlatList<FilaDelDetalle>>(null);
-  const posicionDePestanas = useRef(0);
-  function verTodosLosParticipantes() {
-    setPestanaActiva('participantes');
-    listaRef.current?.scrollToOffset({ offset: posicionDePestanas.current, animated: true });
+  function abrirGastos() {
+    if (!actividad) return;
+    router.push({
+      pathname: '/actividades/[id]/gastos',
+      params: { id: actividad.id, nombre: actividad.nombre, conChat: tieneChat ? '1' : '0' },
+    });
+  }
+
+  function abrirChat() {
+    if (!actividad) return;
+    router.push({ pathname: '/actividades/[id]/chat', params: { id: actividad.id, nombre: actividad.nombre } });
   }
 
   function abrirValoracion(participante: ParticipanteAValorar) {
@@ -158,10 +158,10 @@ export function PantallaDetalleActividad({
     <SafeAreaView style={estilos.pantalla} edges={['top', 'left', 'right']}>
       <BarraSuperior actividad={actividad} silencio={silencio} alAbrirMenu={() => setMenuAbierto(true)} />
 
-      {/* FlatList: la ficha, el mapa y las pestañas van en el encabezado; los participantes son la lista, que puede ser larga */}
+      {/* FlatList: la ficha y el mapa van en el encabezado; los participantes son la lista, que puede ser larga */}
       <FlatList
         ref={listaRef}
-        data={filasVisibles}
+        data={filasDeParticipantes(participantes.lista)}
         keyExtractor={(fila) => fila.clave}
         renderItem={({ item }) => {
           if (item.tipo === 'usuario') {
@@ -176,10 +176,7 @@ export function PantallaDetalleActividad({
               />
             );
           }
-          if (item.tipo === 'invitado') {
-            return <FilaDeInvitado nombre={item.nombre} invitadoPor={item.invitadoPor} />;
-          }
-          return <FilaDeGastosItem fila={item} vista={gastos} />;
+          return <FilaDeInvitado nombre={item.nombre} invitadoPor={item.invitadoPor} />;
         }}
         contentContainerStyle={estilos.contenido}
         ListHeaderComponent={
@@ -191,28 +188,40 @@ export function PantallaDetalleActividad({
               estado={estado}
               reintentar={reintentar}
               participantes={participantes}
-              pestanaActiva={pestanaActiva}
-              alElegirPestana={elegirPestana}
-              alVerTodos={verTodosLosParticipantes}
-              alUbicarPestanas={(y) => {
-                posicionDePestanas.current = y;
-              }}
+              accesos={
+                <AccesosDeActividad
+                  finanzas={finanzas}
+                  tieneGastos={tieneGastos}
+                  tieneChat={tieneChat}
+                  alAbrirGastos={abrirGastos}
+                  alAbrirChat={abrirChat}
+                />
+              }
             />
-            {valoraciones && pestanaActiva === 'participantes' ? (
-              <ResumenDeValoraciones valoraciones={valoraciones} aviso={avisoDeValoracion} />
-            ) : null}
-            {enGastos ? <EncabezadoDeGastos vista={gastos} /> : null}
+            {valoraciones ? <ResumenDeValoraciones valoraciones={valoraciones} aviso={avisoDeValoracion} /> : null}
           </>
         }
         ListFooterComponent={
           actividad ? (
-            <PieDelDetalle actividad={actividad} pestanaActiva={pestanaActiva} participantes={participantes} />
+            <PieDelDetalle actividad={actividad} participantes={participantes} alPedirSalir={() => setSaliendo(true)} />
           ) : undefined
         }
       />
 
       {actividad ? <BarraDeAccionPrincipal actividad={actividad} /> : null}
-      {enGastos ? <HojasDeGastos vista={gastos} /> : null}
+      {saliendo && actividad && finanzas ? (
+        <SalirDeActividad
+          actividadId={actividadId}
+          nombreDeActividad={actividad.nombre}
+          opciones={finanzas.opciones}
+          alSalir={alSalir}
+          alIrAGastos={() => {
+            setSaliendo(false);
+            abrirGastos();
+          }}
+          alCerrar={() => setSaliendo(false)}
+        />
+      ) : null}
       {actividad ? <MenuDeOpciones actividad={actividad} visible={menuAbierto} alCerrar={() => setMenuAbierto(false)} /> : null}
       {valorando ? (
         <FormularioDeValoracion
@@ -347,7 +356,7 @@ function MenuDeOpciones({ actividad, visible, alCerrar }: PropsMenu) {
       <Pressable style={estilos.fondoMenu} onPress={alCerrar} accessibilityLabel="Cerrar menú">
         <View style={estilos.menu} accessibilityRole="menu">
           <Text style={[estilos.proximamente, estilos.encabezadoMenu]}>Disponibles próximamente</Text>
-          {/* Pendiente: CU17, CU29, CU32, CU13 y CU12 */}
+          {/* Pendiente: CU17, CU29, CU32 y CU13 */}
           {acciones.map((accion) => (
             <View
               key={accion.opcion}
@@ -502,16 +511,12 @@ function EncabezadoDelDetalle({ estado, reintentar, ...props }: PropsEncabezado)
 interface PropsDetalle {
   actividad: DetalleActividad;
   participantes: EstadoParticipantes;
-  pestanaActiva: PestanaDeActividad;
-  alElegirPestana: (pestana: PestanaDeActividad) => void;
-  alVerTodos: () => void;
-  /** Posición vertical de las pestañas dentro de la lista, para que "Ver todos" baje hasta ellas. */
-  alUbicarPestanas: (y: number) => void;
+  /** Gastos y Chat, para quien participa. */
+  accesos: ReactNode;
 }
 
-/** Orden: qué es, si me conviene (cuándo, lugares, costo, quién va), pronóstico, cómo llegar y las pestañas. */
-function DetalleDeLaActividad(props: PropsDetalle) {
-  const { actividad, participantes, alVerTodos, alUbicarPestanas } = props;
+/** Orden: qué es, los accesos más usados, cuándo y dónde, pronóstico y quiénes van (la lista sigue debajo). */
+function DetalleDeLaActividad({ actividad, participantes, accesos }: PropsDetalle) {
   const etiquetaRol = ETIQUETA_ROL[actividad.miRol];
   // Memo: el mapa vuelve a encuadrar solo cuando cambia la lista, no en cada render
   const puntosDePartida = useMemo(() => puntosDePartidaEnMapa(participantes.lista), [participantes.lista]);
@@ -522,25 +527,21 @@ function DetalleDeLaActividad(props: PropsDetalle) {
         <View style={estilos.etiquetas}>
           {/* CU09 RN4: estado de la actividad */}
           <Text style={[estilos.etiqueta, estiloDeEstado(actividad.estado)]}>{ETIQUETA_ESTADO[actividad.estado]}</Text>
+          <View style={[estilos.etiquetaNeutra, estilos.etiquetaDeporte]}>
+            <IconoDeporte clave={actividad.deporte.icono} tamano={16} />
+            <Text style={estilos.textoEtiquetaDeporte}>{actividad.deporte.nombre}</Text>
+          </View>
           <Text style={[estilos.etiqueta, estilos.etiquetaNeutra]}>{ETIQUETA_NIVEL[actividad.nivel]}</Text>
           {/* CU09 FP paso 3: relación del usuario con la actividad */}
           {etiquetaRol ? <Text style={[estilos.etiqueta, estilos.etiquetaRol]}>✓ {etiquetaRol}</Text> : null}
         </View>
         <Text style={estilos.titulo}>{actividad.nombre}</Text>
         {/* Si el organizador es el propio usuario, ya lo dice la etiqueta "Sos el organizador" */}
-        {/* Organizador a la izquierda y deporte a la derecha, en la misma fila */}
-        <View style={estilos.filaOrganizador}>
-          {actividad.miRol !== 'organizador' ? <Organizador organizador={actividad.organizador} /> : <View />}
-          <View style={estilos.deporteDetalle}>
-            <IconoDeporte clave={actividad.deporte.icono} tamano={20} />
-            <Text style={estilos.textoDeporteDetalle}>{actividad.deporte.nombre}</Text>
-          </View>
-        </View>
+        {actividad.miRol !== 'organizador' ? <Organizador organizador={actividad.organizador} /> : null}
         <AvisoDeEstado actividad={actividad} />
       </View>
 
-      <Resumen actividad={actividad} />
-      <QuienesVan actividad={actividad} participantes={participantes} alVerTodos={alVerTodos} />
+      {accesos}
 
       {actividad.descripcion ? (
         <View style={estilos.tarjeta}>
@@ -548,38 +549,37 @@ function DetalleDeLaActividad(props: PropsDetalle) {
         </View>
       ) : null}
 
+      {/* CU09 A2: cuándo, salida, destino y mapa juntos */}
+      {actividad.opciones.includes('verMapa') ? (
+        <MapaDelRecorrido origen={actividad.origen} destino={actividad.destino} puntosDePartida={puntosDePartida}>
+          <Cuando actividad={actividad} />
+        </MapaDelRecorrido>
+      ) : (
+        <View style={estilos.tarjeta}>
+          <Cuando actividad={actividad} />
+        </View>
+      )}
+
       <Pronostico actividad={actividad} />
 
-      {/* CU09 A2: salida, destino y mapa juntos */}
-      {actividad.opciones.includes('verMapa') ? (
-        <MapaDelRecorrido origen={actividad.origen} destino={actividad.destino} puntosDePartida={puntosDePartida} />
-      ) : null}
-
-      {/* Participantes (A1), Chat y Gastos; la lista de participantes sigue debajo de este encabezado */}
-      <View onLayout={(evento) => alUbicarPestanas(evento.nativeEvent.layout.y)}>
-        <BarraDePestanas {...props} />
-      </View>
+      {/* CU09 A1: la lista de participantes sigue debajo de este encabezado */}
+      <LugaresDeLaActividad actividad={actividad} />
     </View>
   );
 }
 
-/** Lo que decide si me uno: cuándo, si hay lugar y cuánto sale el traslado. */
-function Resumen({ actividad }: { actividad: DetalleActividad }) {
+/** Fecha, cuánto falta y cuánto sale el traslado. */
+function Cuando({ actividad }: { actividad: DetalleActividad }) {
   return (
-    <View style={estilos.resumen}>
-      {/* "Cuándo" ocupa todo el ancho: en una tarjeta angosta "domingo 15 de noviembre" se partía en cuatro renglones */}
-      <View style={[estilos.tarjeta, estilos.datoResumen, estilos.datoCuando]}>
-        <Text style={estilos.datoTitulo}>Cuándo</Text>
+    <View style={estilos.cuando}>
+      <Ionicons name="calendar-outline" size={20} color={colores.primario} />
+      <View style={estilos.textoParticipante}>
         <Text style={estilos.datoValor}>{conMayuscula(formatearFechaHora(actividad.fechaHoraInicio))}</Text>
+        <Text style={estilos.textoSuave}>{formatearCuantoFalta(actividad.fechaHoraInicio)}</Text>
+        {actividad.costoEstimadoCentesimos !== null ? (
+          <Text style={estilos.textoSuave}>Traslado estimado: {formatearMonto(actividad.costoEstimadoCentesimos)}</Text>
+        ) : null}
       </View>
-      <LugaresDeLaActividad actividad={actividad} />
-      {actividad.costoEstimadoCentesimos !== null ? (
-        <View style={[estilos.tarjeta, estilos.datoResumen]}>
-          <Text style={estilos.datoTitulo}>Traslado</Text>
-          <Text style={estilos.datoValor}>{formatearMonto(actividad.costoEstimadoCentesimos)}</Text>
-          <Text style={estilos.datoTitulo}>estimado</Text>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -594,10 +594,10 @@ function LugaresDeLaActividad({ actividad }: { actividad: DetalleActividad }) {
   const libres = cupoMaximo - ocupados;
   const mostrarCuantosFaltan = actividad.estado === 'programada' && libres > 0;
   return (
-    <View style={[estilos.tarjeta, estilos.lugares]}>
+    <View style={estilos.lugares}>
       <View style={estilos.lugaresCabecera}>
-        <Text style={estilos.datoValor}>
-          Participantes · {cuposOcupados} de {cupoMaximo}
+        <Text style={estilos.tituloSeccion} accessibilityRole="header">
+          Van {cuposOcupados} de {cupoMaximo}
         </Text>
         {mostrarCuantosFaltan ? <Text style={estilos.faltan}>{textoDeCuantosFaltan(libres)}</Text> : null}
       </View>
@@ -611,39 +611,6 @@ function LugaresDeLaActividad({ actividad }: { actividad: DetalleActividad }) {
           <View key={indice} style={indice < ocupados ? estilos.punto : [estilos.punto, estilos.puntoLibre]} />
         ))}
       </View>
-    </View>
-  );
-}
-
-/** CU09 A1: quién va, con avatares, sin tener que bajar hasta las pestañas. */
-function QuienesVan({ actividad, participantes, alVerTodos }: Pick<PropsDetalle, 'actividad' | 'participantes' | 'alVerTodos'>) {
-  const conCuenta = participantes.lista.filter(({ usuario }) => usuario !== null).slice(0, 3);
-  if (!actividad.opciones.includes('verParticipantes') || conCuenta.length === 0) {
-    return null;
-  }
-  const sinMostrar = actividad.cuposOcupados - conCuenta.length;
-  return (
-    <View style={estilos.quienesVan}>
-      <View style={estilos.avatares}>
-        {conCuenta.map(({ usuario }, indice) =>
-          usuario ? (
-            <View key={usuario.id} style={[estilos.anilloAvatar, indice > 0 ? estilos.avatarSuperpuesto : null]}>
-              <Avatar nombre={usuario.nombre} fotoUrl={usuario.fotoUrl} tamano={32} />
-            </View>
-          ) : null,
-        )}
-        {sinMostrar > 0 ? (
-          <View style={[estilos.anilloAvatar, estilos.avatarSuperpuesto, estilos.avatarMas]}>
-            <Text style={estilos.textoAvatarMas}>+{sinMostrar}</Text>
-          </View>
-        ) : null}
-      </View>
-      <Text style={[estilos.textoSuave, estilos.textoQuienesVan]} numberOfLines={1}>
-        {resumenDeQuienesVan(participantes.lista, actividad.cuposOcupados)}
-      </Text>
-      <Pressable accessibilityRole="button" onPress={alVerTodos} hitSlop={8}>
-        <Text style={estilos.enlace}>Ver todos</Text>
-      </Pressable>
     </View>
   );
 }
@@ -710,7 +677,7 @@ function Pronostico({ actividad }: { actividad: DetalleActividad }) {
     if (!faltaParaElPronostico(actividad)) return null;
     return (
       <View style={[estilos.tarjeta, estilos.pronostico]}>
-        <Text style={estilos.subtituloPronostico}>Pronóstico para la actividad</Text>
+        <Text style={estilos.subtituloPronostico}>Pronóstico</Text>
         <Text style={estilos.texto}>
           Todavía no hay pronóstico para este día. Aparecerá <Text style={estilos.negrita}>una semana antes</Text> de la fecha de
           inicio.
@@ -720,20 +687,20 @@ function Pronostico({ actividad }: { actividad: DetalleActividad }) {
   }
   if (pronostico.tarjeta) {
     return (
-      <View style={[estilos.tarjeta, estilos.pronostico]}>
+      <View style={[estilos.tarjeta, estilos.pronostico, estilos.pronosticoConTarjeta]}>
         <TarjetaDePronostico
           tarjeta={pronostico.tarjeta}
           horaActividad={formatearHora(actividad.fechaHoraInicio)}
           aptoPara={textoAptoPara(pronostico.nivelRecomendado)}
+          actualizado={formatearFechaHora(pronostico.fechaGeneracion)}
         />
-        <Text style={estilos.textoSobrePronostico}>Actualizado {formatearFechaHora(pronostico.fechaGeneracion)}</Text>
       </View>
     );
   }
   // Informes viejos: solo texto
   return (
     <View style={[estilos.tarjeta, estilos.pronostico]}>
-      <Text style={estilos.subtituloPronostico}>Pronóstico para la actividad</Text>
+      <Text style={estilos.subtituloPronostico}>Pronóstico</Text>
       {pronostico.nivelRecomendado ? (
         <Text style={estilos.nivelSobrePronostico}>{textoAptoPara(pronostico.nivelRecomendado)}.</Text>
       ) : null}
@@ -749,84 +716,14 @@ function textoAptoPara(nivel: NivelActividad | null): string | null {
   return `Apto para nivel ${ETIQUETA_NIVEL[nivel].toLowerCase()}`;
 }
 
-function BarraDePestanas({
-  actividad,
-  pestanaActiva,
-  alElegirPestana,
-}: Pick<PropsDetalle, 'actividad' | 'pestanaActiva' | 'alElegirPestana'>) {
-  const pestanas = pestanasDisponibles(actividad.opciones);
-  if (pestanas.length === 0) {
-    return null;
-  }
-  // Una sola pestaña no se muestra como pestaña: queda como título de la sección
-  if (pestanas.length === 1) {
-    return (
-      <Text style={estilos.tituloSeccionUnica} accessibilityRole="header">
-        {tituloDePestana(pestanas[0].pestana, pestanas[0].etiqueta, actividad)}
-      </Text>
-    );
-  }
-  return (
-    <View style={estilos.pestanas} accessibilityRole="tablist">
-      {pestanas.map(({ pestana, etiqueta }) => {
-        const activa = pestana === pestanaActiva;
-        return (
-          <Pressable
-            key={pestana}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: activa }}
-            onPress={() => alElegirPestana(pestana)}
-            style={[estilos.pestana, activa ? estilos.pestanaActiva : null]}
-          >
-            <Text style={[estilos.textoPestana, activa ? estilos.textoPestanaActiva : null]}>
-              {tituloDePestana(pestana, etiqueta, actividad)}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-/** Participantes muestra cuántos lugares están ocupados (incluye invitados externos, que tienen fila propia). */
-function tituloDePestana(pestana: PestanaDeActividad, etiqueta: string, actividad: DetalleActividad): string {
-  return pestana === 'participantes' ? `${etiqueta} (${actividad.cuposOcupados})` : etiqueta;
-}
-
 interface PropsPie {
   actividad: DetalleActividad;
-  pestanaActiva: PestanaDeActividad;
   participantes: EstadoParticipantes;
+  alPedirSalir: () => void;
 }
 
-/**
- * Filas de la pestaña activa. Participantes y Gastos comparten la FlatList del detalle (una sola lista virtualizada);
- * Chat no tiene filas todavía.
- */
-function filasDePestana(
-  pestana: PestanaDeActividad,
-  listaDeParticipantes: ParticipanteDeActividad[],
-  filasDeGastos: FilaDeGastos[],
-): FilaDelDetalle[] {
-  if (pestana === 'participantes') return filasDeParticipantes(listaDeParticipantes);
-  if (pestana === 'gastos') return filasDeGastos;
-  return [];
-}
-
-/** Debajo de la lista: en "Participantes", la carga y "Ver más" (A1); en Chat, su caso de uso pendiente. */
-function PieDelDetalle({ actividad, pestanaActiva, participantes }: PropsPie) {
-  // Gastos resuelve su carga y "Ver más gastos" dentro de sus propias filas
-  if (pestanaActiva === 'gastos') {
-    return null;
-  }
-  const definicion = pestanasDisponibles(actividad.opciones).find(({ pestana }) => pestana === pestanaActiva);
-  if (definicion === undefined) {
-    return null;
-  }
-  // Pendiente: CU16 (chat grupal) y CU34 (gastos y balances)
-  if (definicion.casoDeUsoPendiente !== null) {
-    return <Text style={[estilos.textoSuave, estilos.pie]}>Disponible próximamente.</Text>;
-  }
+/** Debajo de los participantes: la carga y "Ver más" (A1) y, para quien participa, salir (CU12). */
+function PieDelDetalle({ actividad, participantes, alPedirSalir }: PropsPie) {
   return (
     <View style={estilos.pie}>
       {participantes.cargando ? <ActivityIndicator color={colores.primario} style={estilos.cargando} /> : null}
@@ -835,6 +732,11 @@ function PieDelDetalle({ actividad, pestanaActiva, participantes }: PropsPie) {
       ) : null}
       {participantes.hayMas && !participantes.cargando && !participantes.hayFalla ? (
         <Boton texto="Ver más" variante="secundario" alPresionar={participantes.verMas} />
+      ) : null}
+      {actividad.opciones.includes('abandonar') ? (
+        <Pressable accessibilityRole="button" onPress={alPedirSalir} style={estilos.salir}>
+          <Text style={estilos.textoSalir}>Salir de la actividad</Text>
+        </Pressable>
       ) : null}
     </View>
   );
@@ -1018,11 +920,7 @@ const estilos = StyleSheet.create({
   contenido: { paddingHorizontal: 20, paddingBottom: 32 },
   cabecera: { gap: 12, paddingTop: 4 },
   etiquetaRol: { backgroundColor: colores.primario, color: colores.sobrePrimario, fontWeight: '700' },
-  resumen: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  datoCuando: { flexBasis: '100%' },
-  datoResumen: { flex: 1, padding: 12, gap: 4 },
-  // Lugares: la tarjeta ocupa todo el ancho para que entren los puntos
-  lugares: { flexBasis: '100%', gap: 10 },
+  lugares: { gap: 10, marginVertical: 8 },
   lugaresCabecera: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   faltan: {
     overflow: 'hidden',
@@ -1038,14 +936,6 @@ const estilos = StyleSheet.create({
   puntos: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   punto: { width: 14, height: 14, borderRadius: 7, backgroundColor: colores.texto },
   puntoLibre: { backgroundColor: 'transparent', borderWidth: 2, borderStyle: 'dashed', borderColor: colores.texto },
-  quienesVan: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  avatares: { flexDirection: 'row', alignItems: 'center' },
-  anilloAvatar: { borderRadius: 18, borderWidth: 2, borderColor: colores.fondo },
-  avatarSuperpuesto: { marginLeft: -8 },
-  avatarMas: { width: 36, height: 36, backgroundColor: colores.superficie, alignItems: 'center', justifyContent: 'center' },
-  textoAvatarMas: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 12, color: colores.textoSuave },
-  textoQuienesVan: { flex: 1 },
-  enlace: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 14, color: colores.primario },
   cargando: { marginVertical: 24 },
   tarjeta: {
     backgroundColor: colores.superficie,
@@ -1073,30 +963,14 @@ const estilos = StyleSheet.create({
   etiquetaNeutra: { backgroundColor: colores.superficie, color: colores.texto, borderWidth: 1, borderColor: colores.borde },
   titulo: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 26, color: colores.texto },
   organizador: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  filaOrganizador: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  deporteDetalle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: colores.primarioClaro,
-  },
-  textoDeporteDetalle: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 16, color: colores.primarioOscuro },
   nombreOrganizador: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.texto },
-  datoTitulo: { fontFamily: fuentes.texto, fontSize: 13, color: colores.textoSuave },
   datoValor: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.texto },
   pronostico: { backgroundColor: colores.pronostico, borderColor: colores.pronostico, gap: 8 },
-  subtituloPronostico: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 17, color: colores.texto },
+  pronosticoConTarjeta: { paddingVertical: 14, paddingHorizontal: 16 },
+  subtituloPronostico: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 16, color: colores.texto },
   // Sobre el celeste solo va colores.texto: textoSuave y exito no llegan a 4.5:1 de forma segura
   textoSobrePronostico: { fontFamily: fuentes.texto, fontSize: 14, color: colores.texto },
   nivelSobrePronostico: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.texto },
-  pestanas: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colores.borde, marginTop: 4 },
-  pestana: { flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 3, borderBottomColor: 'transparent' },
-  pestanaActiva: { borderBottomColor: colores.primario },
-  textoPestana: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.textoSuave },
-  textoPestanaActiva: { color: colores.primario },
   encabezado: { gap: 12 },
   pie: { gap: 12, marginTop: 12 },
   fila: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colores.borde, gap: 8 },
@@ -1123,16 +997,19 @@ const estilos = StyleSheet.create({
   proximamente: { fontFamily: fuentes.texto, fontSize: 13, color: colores.textoSuave, textAlign: 'center', marginTop: 6 },
   encabezadoMenu: { marginTop: 4, marginBottom: 4 },
   negrita: { fontWeight: '700' },
-  tituloSeccionUnica: {
-    fontFamily: fuentes.texto,
-    fontWeight: '700',
-    fontSize: 15,
-    color: colores.texto,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colores.borde,
-    marginTop: 4,
+  tituloSeccion: { fontFamily: fuentes.titulos, fontWeight: '800', fontSize: 20, color: colores.texto },
+  cuando: { flexDirection: 'row', gap: 12 },
+  etiquetaDeporte: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    borderRadius: 14,
   },
+  textoEtiquetaDeporte: { fontFamily: fuentes.texto, fontWeight: '600', fontSize: 14, color: colores.texto },
+  salir: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  textoSalir: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.error },
   texto: { fontFamily: fuentes.texto, fontSize: 15, lineHeight: 22, color: colores.texto },
   textoSuave: { fontFamily: fuentes.texto, fontSize: 14, color: colores.textoSuave },
   aviso: { backgroundColor: colores.errorFondo, borderRadius: 14, padding: 14, overflow: 'hidden' },
