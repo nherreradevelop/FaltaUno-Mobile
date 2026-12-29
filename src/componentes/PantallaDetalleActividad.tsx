@@ -1,5 +1,6 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { obtenerDetalleDeActividad, obtenerParticipantes } from '../api/actividades';
@@ -745,6 +746,13 @@ function textoAptoPara(nivel: NivelActividad | null): string | null {
   return `Apto para nivel ${ETIQUETA_NIVEL[nivel].toLowerCase()}`;
 }
 
+/** Ícono decorativo de cada pestaña: el nombre va siempre debajo. */
+const ICONO_DE_PESTANA: Record<PestanaDeActividad, ComponentProps<typeof Ionicons>['name']> = {
+  participantes: 'people-outline',
+  chat: 'chatbubble-outline',
+  gastos: 'wallet-outline',
+};
+
 function BarraDePestanas({
   actividad,
   pestanaActiva,
@@ -774,6 +782,13 @@ function BarraDePestanas({
             onPress={() => alElegirPestana(pestana)}
             style={[estilos.pestana, activa ? estilos.pestanaActiva : null]}
           >
+            <Ionicons
+              name={ICONO_DE_PESTANA[pestana]}
+              size={20}
+              color={activa ? colores.primario : colores.textoSuave}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            />
             <Text style={[estilos.textoPestana, activa ? estilos.textoPestanaActiva : null]}>
               {tituloDePestana(pestana, etiqueta, actividad)}
             </Text>
@@ -1089,7 +1104,17 @@ const estilos = StyleSheet.create({
   textoSobrePronostico: { fontFamily: fuentes.texto, fontSize: 14, color: colores.texto },
   nivelSobrePronostico: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.texto },
   pestanas: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colores.borde, marginTop: 4 },
-  pestana: { flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 3, borderBottomColor: 'transparent' },
+  // El ancho parte del texto: «Participantes (12)» entra en un renglón
+  pestana: {
+    flexGrow: 1,
+    flexShrink: 1,
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderBottomWidth: 3,
+    borderBottomColor: 'transparent',
+  },
   pestanaActiva: { borderBottomColor: colores.primario },
   textoPestana: { fontFamily: fuentes.texto, fontWeight: '700', fontSize: 15, color: colores.textoSuave },
   textoPestanaActiva: { color: colores.primario },
