@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
-import { PantallaDeChat } from '../../../../src/finanzas/PantallaDeChat';
+import { ChatDeActividad } from '../../../../src/componentes/ChatDeActividad';
 
-/** M – chat grupal. Pendiente: CU16. */
+/** CU16: acceso al chat grupal desde el detalle, con una lista propia para el historial. */
 export default function ChatActividad() {
   const { id, nombre = '' } = useLocalSearchParams<{ id: string; nombre?: string }>();
-  return <PantallaDeChat key={id} actividadId={id} nombreDeActividad={nombre} />;
+  return <ChatDeActividad key={id} actividadId={id} nombreDeActividad={nombre} />;
 }

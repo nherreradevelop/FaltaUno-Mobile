@@ -30,8 +30,7 @@ export function AccesosDeActividad({ finanzas, tieneGastos, tieneChat, alAbrirGa
           alPresionar={alAbrirGastos}
         />
       ) : null}
-      {/* Pendiente: CU16 (mensajes nuevos) */}
-      {tieneChat ? <Acceso titulo="Chat" icono="chatbubble-outline" detalle="Próximamente" alPresionar={alAbrirChat} /> : null}
+      {tieneChat ? <Acceso titulo="Chat" icono="chatbubble-outline" detalle="Ver mensajes" alPresionar={alAbrirChat} /> : null}
     </View>
   );
 }
