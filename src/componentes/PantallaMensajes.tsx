@@ -302,7 +302,7 @@ function Conversacion({ id, usuarioId }: { id?: string; usuarioId?: string }) {
               {chat.enviando ? (
                 <ActivityIndicator color={colores.sobrePrimario} />
               ) : (
-                <Ionicons name="send" size={22} color={colores.sobrePrimario} />
+                <Ionicons name="paper-plane-outline" size={22} color={colores.sobrePrimario} />
               )}
             </Pressable>
           </View>

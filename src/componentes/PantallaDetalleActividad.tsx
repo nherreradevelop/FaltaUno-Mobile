@@ -119,6 +119,10 @@ export function PantallaDetalleActividad({
   const filasVisibles: FilaDelDetalle[] = filasDePestana(pestanaActiva, participantes.lista, enGastos ? gastos.filas : []);
 
   function elegirPestana(pestana: PestanaDeActividad) {
+    if (pestana === 'chat') {
+      router.push({ pathname: '/actividades/[id]/chat', params: { id: actividadId } });
+      return;
+    }
     if (pestana === 'gastos') setGastosAbiertos(true);
     setPestanaActiva(pestana);
   }
